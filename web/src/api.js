@@ -1,0 +1,544 @@
+/**
+ * Lokaler API-Router: bildet die frueheren Server-Endpunkte (/api/...) im
+ * Browser ab. Statt fetch('/api/...') ruft die Oberflaeche `handle` auf.
+ *
+ * Es gibt keinen Server: alle Daten kommen aus der SQLite-Datei im Browser,
+ * Netzwerkzugriffe gehen nur an Lichess/Chess.com (CORS) bzw. an die lokale
+ * Stockfish-WASM.
+ */
+import { compare } from "./analyse.js";
+import { clearReplayCache, missedMates, replayCached, runPass1, runPass2, warmReplay } from "./detectors.js";
+import { estimate, filterGames, simulate } from "./elo.js";
+import { engine, collectFens } from "./engine.js";
+import * as exportMod from "./export.js";
+import * as fetcher from "./fetcher.js";
+import * as db from "./db.js";
+import { DEFAULTS } from "./settings.js";
+import { toInt } from "./util.js";
+
+const VOLATILE_SETTINGS = new Set(["lichess_studies", "lichess_token"]);
+
+const cache = {
+  games: null,
+  state: null,
+  signature: null,
+  pass1: null,
+  exportData: null,
+  missed: null,
+  warmed: false,
+};
+
+/** Fortschritt des Partie-Nachspielens (fuer die Oberflaeche). */
+const replayState = { state: "idle", done: 0, total: 0 };
+
+export function getReplayState() {
+  return { ...replayState };
+}
+
+/** Replay-Cache einmalig fuellen; danach sind alle Auswertungen schnelle Map-Zugriffe. */
+async function ensureReplay(games) {
+  if (cache.warmed) return;
+  replayState.state = "running";
+  replayState.done = 0;
+  replayState.total = games.length;
+  try {
+    await warmReplay(games, (done, total) => {
+      replayState.done = done;
+      replayState.total = total;
+    });
+    replayState.state = "done";
+    cache.warmed = true;
+  } catch (err) {
+    replayState.state = "error";
+    throw err;
+  }
+}
+
+function dataState() {
+  return db.countGames() + "|" + db.lastPlayedAt();
+}
+
+function settingsSignature() {
+  const settings = db.getAllSettings();
+  return Object.keys(settings)
+    .filter((key) => !VOLATILE_SETTINGS.has(key))
+    .sort()
+    .map((key) => key + "=" + String(settings[key]))
+    .join("&");
+}
+
+function cachedGames() {
+  const state = dataState();
+  const signature = settingsSignature();
+  if (cache.state !== state) {
+    cache.games = db.getGames();
+    cache.pass1 = null;
+    cache.exportData = null;
+    cache.missed = null;
+    cache.warmed = false;
+    cache.state = state;
+    cache.signature = signature;
+  } else if (cache.signature !== signature) {
+    cache.pass1 = null;
+    cache.exportData = null;
+    cache.missed = null;
+    cache.warmed = false;
+    cache.signature = signature;
+  }
+  return cache.games;
+}
+
+function username() {
+  return String(db.getAllSettings().username || "").trim();
+}
+
+export function invalidateAll() {
+  cache.games = null;
+  cache.state = null;
+  cache.signature = null;
+  cache.pass1 = null;
+  cache.exportData = null;
+  cache.missed = null;
+  cache.warmed = false;
+  clearReplayCache();
+}
+
+function stats() {
+  const games = cachedGames();
+  let win = 0;
+  let loss = 0;
+  let draw = 0;
+  for (const g of games) {
+    const r = g.result;
+    if (r === "1/2-1/2") draw += 1;
+    else if ((r === "1-0" && g.color === "white") || (r === "0-1" && g.color === "black")) win += 1;
+    else if (r === "1-0" || r === "0-1") loss += 1;
+  }
+  return { win, loss, draw, total: win + loss + draw };
+}
+
+function exportPayload() {
+  if (cache.exportData === null) {
+    const settings = db.getAllSettings();
+    const games = filterGames(cachedGames(), settings);
+    cache.exportData = exportMod.build(games, username());
+  }
+  return cache.exportData;
+}
+
+function token() {
+  const value = String(db.getAllSettings().lichess_token || "").trim();
+  return value ? [value, "settings"] : ["", ""];
+}
+
+function storedStudyIds() {
+  const raw = db.getAllSettings().lichess_studies || "[]";
+  try {
+    return JSON.parse(raw)
+      .filter((s) => s && typeof s === "object" && s.id)
+      .map((s) => s.id);
+  } catch (_) {
+    return [];
+  }
+}
+
+function rememberStudies(studies) {
+  const raw = db.getAllSettings().lichess_studies || "[]";
+  let known = {};
+  try {
+    for (const s of JSON.parse(raw)) {
+      if (s && typeof s === "object" && s.id) known[s.id] = s;
+    }
+  } catch (_) {
+    known = {};
+  }
+  for (const s of studies) {
+    const id = s.study_id;
+    if (!id) continue;
+    const old = known[id] || {};
+    known[id] = {
+      id,
+      name: s.name || old.name || "",
+      url: s.url || old.url || "",
+    };
+  }
+  db.setSetting("lichess_studies", JSON.stringify(Object.values(known)));
+}
+
+const STUDY_ID_RE = /^[A-Za-z0-9]{8}$/;
+
+/* ------------------------------------------------------------ Partienliste */
+
+function gameLink(g) {
+  const gid = String(g.id || "").split(":").slice(1).join(":");
+  return g.source === "lichess"
+    ? "https://lichess.org/" + gid
+    : "https://www.chess.com/game/live/" + gid;
+}
+
+function gameFlags(g, evals) {
+  const ev = replayCached(g);
+  const flags = { blunders: 0, missed: 0, squandered: 0, mate_failed: 0, lost_on_time: false };
+  if (!ev) return flags;
+  flags.blunders = ev.blunders.length;
+  flags.mate_failed = Object.values(ev.mate_scenarios)
+    .filter((sc) => sc.status !== "umgewandelt").length;
+  flags.lost_on_time = Boolean(ev.lost_on_time);
+  for (const fen of ev.user_fens || []) {
+    const e = evals.get(fen);
+    if (!e) continue;
+    if (e.mate_ply && e.mate_ply > 0) flags.missed += 1;
+    else if (e.score_cp && e.score_cp >= 100 && !ev.user_win) flags.squandered += 1;
+  }
+  return flags;
+}
+
+/** Partien nach Filtern auswaehlen (ohne Pagination). */
+function filterGameList(params) {
+  const games = cachedGames();
+  const source = params.get("source") || "";
+  const days = toInt(params.get("days"), 0);
+  const color = params.get("color") || "";
+  const result = params.get("result") || "";
+  const q = String(params.get("q") || "").trim().toLowerCase();
+
+  let until = 0;
+  for (const g of games) if ((g.played_at || 0) > until) until = g.played_at || 0;
+  const since = days && days > 0 ? until - days * 86400 : null;
+
+  return games.filter((g) => {
+    if (source && g.source !== source) return false;
+    if (since !== null && (g.played_at || 0) < since) return false;
+    if (color && g.color !== color) return false;
+    if (result) {
+      const win = (g.result === "1-0" && g.color === "white") ||
+        (g.result === "0-1" && g.color === "black");
+      const loss = (g.result === "1-0" && g.color === "black") ||
+        (g.result === "0-1" && g.color === "white");
+      if (result === "win" && !win) return false;
+      if (result === "loss" && !loss) return false;
+      if (result === "draw" && g.result !== "1/2-1/2") return false;
+    }
+    if (q) {
+      const hay = [g.opening, g.eco, g.white, g.black, g.opp_elo, g.user_elo]
+        .filter((v) => v !== null && v !== undefined).join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => (b.played_at || 0) - (a.played_at || 0));
+}
+
+function listGames(params) {
+  const evals = db.loadAllEvals();
+  const flagged = params.get("flagged") === "true";
+  const limit = Math.max(1, Math.min(500, toInt(params.get("limit"), 100)));
+  const offset = Math.max(0, toInt(params.get("offset"), 0));
+
+  const candidates = filterGameList(params);
+  const items = [];
+  let matched = 0;
+  for (const g of candidates) {
+    const base = {
+      id: g.id,
+      source: g.source,
+      played_at: g.played_at,
+      color: g.color,
+      result: g.result,
+      opp: g.color === "white" ? g.black : g.white,
+      user_elo: g.user_elo,
+      opp_elo: g.opp_elo,
+      time_control: g.time_control,
+      eco: g.eco,
+      opening: g.opening,
+      link: gameLink(g),
+    };
+    if (flagged) {
+      base.flags = gameFlags(g, evals);
+      const any = base.flags.blunders || base.flags.missed ||
+        base.flags.squandered || base.flags.mate_failed || base.flags.lost_on_time;
+      if (!any) continue;
+      matched += 1;
+      if (matched > offset && items.length < limit) items.push(base);
+    } else {
+      if (matched >= offset && items.length < limit) {
+        base.flags = gameFlags(g, evals);
+        items.push(base);
+      }
+      matched += 1;
+    }
+  }
+  return { total: matched, games_in_db: candidates.length, items };
+}
+
+function pgnForGames(params) {
+  const games = filterGameList(params);
+  const pgn = games.map((g) => String(g.pgn || "").trim()).join("\n\n") + "\n";
+  const blob = new Blob([pgn], { type: "application/x-chess-pgn" });
+  if (apiBlobUrl) URL.revokeObjectURL(apiBlobUrl);
+  apiBlobUrl = URL.createObjectURL(blob);
+  return { count: games.length, bytes: blob.size, download: apiBlobUrl };
+}
+
+let apiBlobUrl = "";
+
+
+/** Zentrale Verarbeitung: Pfad -> Antwortobjekt (wie die frueheren Endpunkte). */
+export async function handle(path, opts = {}) {
+  const url = new URL(path, "http://local");
+  const route = url.pathname;
+  const method = (opts.method || "GET").toUpperCase();
+  const body = opts.body || {};
+
+  /* ------------------------------------------------------------- Fetch */
+  if (route === "/api/fetch" && method === "POST") {
+    if (fetcher.isRunning()) return { started: false, reason: "Laeuft bereits" };
+    fetcher.fetchAll().catch((err) => fetcher.setError(String(err)));
+    return { started: true };
+  }
+  if (route === "/api/fetch/status") {
+    return fetcher.getStatus();
+  }
+
+  /* ------------------------------------------------------------- Daten */
+  if (route === "/api/games/summary") {
+    return {
+      lichess: db.countGames("lichess"),
+      chesscom: db.countGames("chesscom"),
+      total: db.countGames(),
+    };
+  }
+  if (route === "/api/games") {
+    if (url.searchParams.get("flagged") === "true") {
+      await ensureReplay(cachedGames());
+    }
+    return listGames(url.searchParams);
+  }
+  if (route === "/api/games/pgn" && method === "POST") {
+    return pgnForGames(new URLSearchParams(body.filters || {}));
+  }
+  if (route === "/api/stats") {
+    return stats();
+  }
+
+  /* --------------------------------------------------------------- Elo */
+  if (route === "/api/elo") {
+    const games = cachedGames();
+    const settings = db.getAllSettings();
+    const source = url.searchParams.get("source");
+    if (source) return { result: simulate(games, source, settings) };
+    const per = {};
+    for (const s of ["lichess", "chesscom"]) per[s] = simulate(games, s, settings);
+    const combined = String(settings.combine_sources).toLowerCase() === "true"
+      ? simulate(games, null, settings)
+      : null;
+    return { per_source: per, combined };
+  }
+  if (route === "/api/estimate") {
+    return estimate(db.getAllSettings());
+  }
+  if (route === "/api/vergleich") {
+    const days = Math.max(0, Math.min(3650, toInt(url.searchParams.get("days"), 30)));
+    let n = toInt(url.searchParams.get("n"), null);
+    if (n !== null) n = Math.max(10, Math.min(5000, n));
+    const games = cachedGames();
+    const bySource = {};
+    for (const s of ["lichess", "chesscom"]) {
+      bySource[s] = compare(games, s, days, n);
+    }
+    return { days, n, by_source: bySource };
+  }
+
+  /* ---------------------------------------------------------- Training */
+  if (route === "/api/training") {
+    const name = username();
+    if (!name) return { findings: [], eval_count: db.evalCount(), needs_username: true };
+    const games = cachedGames();
+    const warm = url.searchParams.get("warm") !== "false";
+    if (!warm && cache.pass1 === null) {
+      return { findings: [], pending: true, eval_count: db.evalCount() };
+    }
+    await ensureReplay(games);
+    if (cache.pass1 === null) {
+      cache.pass1 = runPass1(games, name, db.getAllSettings());
+    }
+    let findings = cache.pass1.slice();
+    if (url.searchParams.get("deep") === "true" || db.evalCount() > 0) {
+      findings = findings.concat(runPass2(games, name, db.loadAllEvals()));
+    }
+    return { findings, eval_count: db.evalCount() };
+  }
+  if (route === "/api/training/status") {
+    return getReplayState();
+  }
+  if (route === "/api/training/missed-mates") {
+    const name = username();
+    if (!name) {
+      return { total: 0, by_mate_in: {}, items: [],
+        eval_count: db.evalCount(), needs_username: true };
+    }
+    const settings = db.getAllSettings();
+    const games = filterGames(cachedGames(), settings);
+    await ensureReplay(games);
+    if (cache.missed === null) {
+      cache.missed = missedMates(games, name, db.loadAllEvals());
+    }
+    let items = cache.missed;
+    const source = url.searchParams.get("source");
+    if (source === "lichess" || source === "chesscom") {
+      items = items.filter((i) => i.source === source);
+    }
+    const byIn = {};
+    for (const item of items) {
+      byIn[item.mate_in] = (byIn[item.mate_in] || 0) + 1;
+    }
+    return { total: items.length, by_mate_in: byIn, items,
+      eval_count: db.evalCount() };
+  }
+
+  /* ------------------------------------------------------ Lichess-Export */
+  if (route === "/api/export/lichess" && method === "GET") {
+    const settings = db.getAllSettings();
+    await ensureReplay(filterGames(cachedGames(), settings));
+    const data = { ...exportPayload() };
+    const [tok, source] = token();
+    data.token_set = Boolean(tok);
+    data.token_source = source;
+    data.visibility = settings.study_visibility || "unlisted";
+    return data;
+  }
+  if (route === "/api/export/lichess/import" && method === "POST") {
+    const settings = db.getAllSettings();
+    await ensureReplay(filterGames(cachedGames(), settings));
+    const [tok, source] = token();
+    if (!tok) {
+      return { ok: false,
+        error: "Kein Lichess-Token hinterlegt. Unter Einstellungen → Lichess-Token steht die Anleitung (Scope study:write)." };
+    }
+    let visibility = String(body.visibility || settings.study_visibility || "unlisted").trim();
+    if (!["public", "unlisted", "private"].includes(visibility)) visibility = "unlisted";
+    const results = await exportMod.importAll(exportPayload(), tok, visibility);
+    rememberStudies(results);
+    return {
+      ok: true,
+      visibility,
+      token_source: source,
+      studies: results,
+      created: results.filter((r) => r.ok).length,
+      failed: results.filter((r) => !r.ok).length,
+    };
+  }
+  if (route === "/api/export/lichess/cleanup" && method === "POST") {
+    const [tok] = token();
+    if (!tok) return { ok: false, error: "Kein Lichess-Token hinterlegt." };
+    let ids = (Array.isArray(body.study_ids) ? body.study_ids : [])
+      .filter((i) => typeof i === "string")
+      .map((i) => i.trim().replace(/\/+$/, "").split("/").pop())
+      .filter((i) => STUDY_ID_RE.test(i));
+    if (ids.length) {
+      rememberStudies(ids.map((i) => ({ study_id: i, name: "", url: "" })));
+    } else {
+      ids = storedStudyIds();
+    }
+    if (!ids.length) {
+      return { ok: false,
+        error: "Keine Studien bekannt. Nach einem Import sind sie gespeichert." };
+    }
+    const results = [];
+    for (const id of ids) {
+      try {
+        const removed = await exportMod.pruneEmptyChapters(tok, id);
+        results.push({ study_id: id, url: "https://lichess.org/study/" + id,
+          removed, ok: true });
+      } catch (err) {
+        results.push({ study_id: id, ok: false, error: err.message || String(err) });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    return { ok: true, removed: results.reduce((s, r) => s + (r.removed || 0), 0),
+      studies: results };
+  }
+
+  /* ------------------------------------------------------------- Engine */
+  if (route === "/api/engine/analyze" && method === "POST") {
+    const name = username();
+    if (!name) {
+      return { ok: false,
+        error: "Bitte zuerst unter Einstellungen deinen Lichess-/Chess.com-Nutzernamen eintragen." };
+    }
+    const settings = db.getAllSettings();
+    const games = filterGames(cachedGames(), settings);
+    await ensureReplay(games);
+    const fens = collectFens(games, name, body.mode || "quick");
+    const queued = engine.analyze(fens);
+    return { ok: true, queued, status: engine.getStatus() };
+  }
+  if (route === "/api/engine/stop" && method === "POST") {
+    const dropped = engine.stop();
+    return { ok: true, dropped, status: engine.getStatus() };
+  }
+  if (route === "/api/engine/status") {
+    return engine.getStatus();
+  }
+  if (route === "/api/engine/test") {
+    return engine.test();
+  }
+  if (route === "/api/engine/detect") {
+    return { paths: [] };
+  }
+
+  /* --------------------------------------------------------- Einstellungen */
+  if (route === "/api/settings" && method === "GET") {
+    const settings = db.getAllSettings();
+    const [tok, source] = token();
+    settings.lichess_token_set = tok ? "true" : "false";
+    settings.lichess_token_source = source;
+    settings.lichess_token = "";
+    return settings;
+  }
+  if (route === "/api/settings" && method === "POST") {
+    if (body.clear_token) db.setSetting("lichess_token", "");
+    let tokenChanged = false;
+    for (const [key, value] of Object.entries(body.settings || {})) {
+      if (!(key in DEFAULTS)) continue;
+      if (key === "lichess_token" && !String(value).trim()) continue;
+      if (key === "lichess_token") tokenChanged = true;
+      db.setSetting(key, value);
+    }
+    const result = { ok: true };
+    if (tokenChanged) {
+      try {
+        result.token_check = await exportMod.testToken(db.getAllSettings().lichess_token);
+      } catch (err) {
+        result.token_check = { ok: false, error: err.message || String(err) };
+      }
+    }
+    return result;
+  }
+  if (route === "/api/lichess/token/test" && method === "POST") {
+    const [tok] = token();
+    if (!tok) return { ok: false, error: "Kein Lichess-Token hinterlegt." };
+    try {
+      return await exportMod.testToken(tok);
+    } catch (err) {
+      return { ok: false, error: err.message || String(err) };
+    }
+  }
+
+  /* -------------------------------------------------------- Lokale Daten */
+  if (route === "/api/local/info") {
+    const info = db.dbInfo();
+    const estimate = await db.storageEstimate();
+    return {
+      ...info,
+      persisted: await db.isPersisted(),
+      storage: estimate,
+    };
+  }
+  if (route === "/api/local/reset" && method === "POST") {
+    await db.resetDatabase();
+    invalidateAll();
+    return { ok: true };
+  }
+
+  throw new Error("Unbekannter Endpunkt: " + route);
+}

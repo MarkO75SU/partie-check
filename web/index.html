@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Partie-Check · Lichess + Chess.com auswerten</title>
+<meta name="description" content="Partien von Lichess und Chess.com auswerten: Form, Gegnerstärke, Trainingsbefunde, verpasste Matts – lokal im Browser.">
+<link rel="stylesheet" href="./src/style.css">
+<link rel="stylesheet" href="./src/vendor/chessground.base.css">
+<link rel="stylesheet" href="./src/vendor/chessground.brown.css">
+<link rel="stylesheet" href="./src/vendor/chessground.cburnett.css">
+<script type="module" src="./src/vendor/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">♞</span>
+    <div>
+      <h1>Partie-Check</h1>
+      <p class="sub">Lichess + Chess.com auswerten · FIDE-Elo schätzen · alles bleibt in deinem Browser</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="badge" id="estimate-badge">—</div>
+  </div>
+</header>
+
+<div class="notice" id="privacy-banner">
+  <span>🔒 <b>Lokal-first:</b> Deine Partien werden in einer SQLite-Datei in diesem Browser gespeichert – nicht auf einem Server.
+  Backup nicht vergessen.</span>
+  <button class="link-btn" id="banner-local" type="button">Lokale Daten ansehen</button>
+</div>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="dashboard">Dashboard</button>
+  <button class="tab" data-tab="training">Training</button>
+  <button class="tab" data-tab="vergleich">Plattform-Vergleich</button>
+  <button class="tab" data-tab="partien">Partien</button>
+  <button class="tab" data-tab="elo">Elo-Verlauf</button>
+  <button class="tab" data-tab="engine">Engine</button>
+  <button class="tab" data-tab="settings">Einstellungen</button>
+  <button class="tab" data-tab="methodik">Methodik</button>
+</nav>
+
+<main>
+  <!-- Dashboard -->
+  <section id="tab-dashboard" class="panel active">
+    <div class="onboarding" id="onboarding" hidden>
+      <h2>Erste Schritte</h2>
+      <p class="muted small">Drei Schritte bis zur Auswertung. Alles bleibt in diesem Browser –
+        es gibt keine Anmeldung und keinen Server-Speicher.</p>
+      <ol class="steps" id="onboarding-steps"></ol>
+    </div>
+
+    <div class="cards">
+      <div class="card"><div class="card-label">Partien</div><div class="card-value" id="card-games">–</div><div class="card-note" id="card-games-note">Lichess · Chess.com</div></div>
+      <div class="card"><div class="card-label">Form (90 Tage)</div><div class="card-value" id="card-form">–</div><div class="card-note" id="card-form-note">Punktequote</div></div>
+      <div class="card"><div class="card-label">Ø Gegnerstärke</div><div class="card-value" id="card-opp">–</div><div class="card-note" id="card-opp-note">Online-Rating, 90 Tage</div></div>
+      <div class="card"><div class="card-label">FIDE-Schätzung</div><div class="card-value" id="card-fide">–</div><div class="card-note" id="card-fide-note">simuliert, nicht offiziell</div></div>
+    </div>
+
+    <div class="section">
+      <h2>Plattform-Vergleich <span class="muted small">(letzte 90 Tage)</span></h2>
+      <div id="cmp-summary" class="estimate-detail"></div>
+    </div>
+
+    <div class="section">
+      <h2>FIDE-Elo: Schätzung</h2>
+      <p class="muted small">Das FIDE-Elo ist eine <b>Simulation</b> aus deinen Online-Partien – keine offizielle Wertung.
+        Der eigentliche Nutzen der App liegt in der Auswertung über beide Plattformen.</p>
+      <div id="estimate-detail" class="estimate-detail"></div>
+    </div>
+
+    <div class="section">
+      <h2>Top-Empfehlungen</h2>
+      <div id="dash-training"></div>
+    </div>
+  </section>
+
+  <!-- Training -->
+  <section id="tab-training" class="panel">
+    <div class="toolbar">
+      <button class="btn" id="btn-quick" title="ca. 2–3 Minuten">Schnell-Analyse</button>
+      <button class="btn btn-secondary" id="btn-deep" title="deutlich mehr Stellungen, ca. 5–10 Minuten">Tiefe Analyse</button>
+      <button class="btn btn-secondary" id="btn-stop-eng" title="Laufende Engine-Analyse abbrechen">Stoppen</button>
+      <span class="muted" id="engine-status">–</span>
+      <span class="muted" id="engine-progress"></span>
+    </div>
+    <p class="muted small">Konkrete, personalisierte Trainingsvorschläge – keine Standard-Lichess-Kennzahlen.
+      Die Befunde nutzen <b>beide Plattformen</b>.</p>
+    <div class="hint-box">
+      <b>Muss ich die Matterkennung neu anstoßen?</b> Nein. Die Auswertung (Figurensicherheit, K+X-Mattsetzen,
+      verpasste Matts, verspielte Gewinnstellungen) wird bei jedem Aufruf deterministisch aus Partien und
+      Engine-Cache berechnet. Nur <i>neue</i> Stellungen werden einmalig von Stockfish bewertet – der Cache
+      liegt in deiner lokalen Datenbank und wandert mit Backup/Import.
+    </div>
+    <div id="training-list"></div>
+
+    <div class="section">
+      <h2>Verpasste Matts</h2>
+      <p class="muted small">Alle Stellungen aus dem Engine-Cache, in denen ein erzwungenes Matt
+        möglich war. „Matt in“ zählt Züge. Jede Karte verlinkt die Stellung auf dem
+        Lichess-Analysebrett und die zugehörige Partie.</p>
+      <div class="toolbar">
+        <label>Quelle
+          <select id="mm-source">
+            <option value="">alle</option>
+            <option value="chesscom">Chess.com</option>
+            <option value="lichess">Lichess</option>
+          </select>
+        </label>
+        <label>Matt in
+          <select id="mm-in">
+            <option value="0">alle</option>
+          </select>
+        </label>
+        <span class="muted" id="mm-status">–</span>
+      </div>
+      <div id="mm-grid" class="mm-grid"></div>
+      <button class="btn btn-secondary" id="mm-more" hidden>Mehr anzeigen</button>
+    </div>
+
+    <div class="section">
+      <h2>Chess.com-Auffälligkeiten → Lichess-Studien</h2>
+      <p class="muted small">Bündelt alle Chess.com-Partien mit Auffälligkeiten je Befund
+        (Mattsetzen, verpasste Matts, verspielte Gewinnstellungen, Zeitverluste,
+        Eröffnungsschwächen). Lichess erlaubt maximal 64 Kapitel pro Studie, daher werden
+        große Befunde auf mehrere Studien verteilt. Mit hinterlegtem Token legt die App die
+        Studien direkt an, sonst stehen die PGN-Batches zum Download bereit.
+        <b>Token fehlt?</b> Die Schritt-für-Schritt-Anleitung steht unter
+        <a href="#" id="training-go-token">Einstellungen → Lichess-Token</a>.</p>
+      <div class="row">
+        <button class="btn" id="btn-export-lichess">Auffällige Partien → Lichess-Studien</button>
+        <button class="btn btn-secondary" id="btn-export-preview">Export-Vorschau / PGN</button>
+        <button class="btn btn-secondary" id="btn-cleanup-lichess" title="Entfernt das leere Startkapitel aus den von der App erzeugten Studien">Leere Kapitel entfernen</button>
+      </div>
+      <div id="export-status" class="muted small"></div>
+      <div id="export-result"></div>
+    </div>
+  </section>
+
+  <!-- Plattform-Vergleich -->
+  <section id="tab-vergleich" class="panel">
+    <div class="toolbar">
+      <label>Quelle
+        <select id="cmp-source">
+          <option value="lichess">Lichess Rapid (10+0)</option>
+          <option value="chesscom">Chess.com Rapid (10|0)</option>
+        </select>
+      </label>
+      <label>Zeitfenster
+        <select id="cmp-days">
+          <option value="30">letzte 30 Tage</option>
+          <option value="90" selected>letzte 90 Tage</option>
+          <option value="180">letzte 180 Tage</option>
+          <option value="365">letzte 12 Monate</option>
+          <option value="0">gesamter Zeitraum</option>
+        </select>
+      </label>
+      <button class="btn btn-secondary" id="cmp-compare-both">Beide Plattformen vergleichen</button>
+    </div>
+    <div class="cards" id="cmp-cards"></div>
+    <div class="chart-wrap"><canvas id="cmp-chart"></canvas></div>
+    <div class="chart-note" id="cmp-note"></div>
+    <div class="section">
+      <h2>Trefferquote nach Gegnerstärke</h2>
+      <div class="table-wrap" id="cmp-table-wrap">
+        <table id="cmp-table">
+          <thead>
+            <tr>
+              <th>Gegner</th><th class="num">Partien</th><th class="num">S / R / N</th>
+              <th class="num">Punkte</th><th class="num">erwartet</th><th class="num">Δ</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="muted small">Bezugsgruppe sind die Partien des gewählten Zeitfensters.
+        „erwartet“ ist die Elo-Erwartung aus dem Ratingunterschied (Normalverteilung,
+        σ = 200·√2). Δ = tatsächlich − erwartet, in Prozentpunkten.
+        Die Ratings beider Seiten werden auf den <b>Stand vor der Partie</b> umgerechnet:
+        Lichess liefert sie so bereits, Chess.com liefert den Stand danach.
+        Der <b>Trend</b> ist die Änderung dieses Δ zwischen zweiter und erster Hälfte des
+        Fensters – die Gegnerstärke ist darin also schon herausgerechnet.
+        Kalibriert ist das Modell nur im Nahbereich (±50 Punkte); für größere Abstände
+        reicht die Datenmenge nicht, um es zu prüfen.</p>
+    </div>
+  </section>
+
+  <!-- Partien -->
+  <section id="tab-partien" class="panel">
+    <div class="toolbar">
+      <label>Quelle
+        <select id="g-source">
+          <option value="">beide</option>
+          <option value="lichess">Lichess</option>
+          <option value="chesscom">Chess.com</option>
+        </select>
+      </label>
+      <label>Zeitraum
+        <select id="g-days">
+          <option value="0">gesamt</option>
+          <option value="30">30 Tage</option>
+          <option value="90" selected>90 Tage</option>
+          <option value="180">180 Tage</option>
+          <option value="365">12 Monate</option>
+        </select>
+      </label>
+      <label>Farbe
+        <select id="g-color">
+          <option value="">alle</option>
+          <option value="white">weiß</option>
+          <option value="black">schwarz</option>
+        </select>
+      </label>
+      <label>Ergebnis
+        <select id="g-result">
+          <option value="">alle</option>
+          <option value="win">Sieg</option>
+          <option value="draw">Remis</option>
+          <option value="loss">Niederlage</option>
+        </select>
+      </label>
+      <label>Suche
+        <input type="text" id="g-q" placeholder="Eröffnung, Gegner, ECO …" spellcheck="false">
+      </label>
+      <label class="check"><input type="checkbox" id="g-flagged"> nur Auffälligkeiten</label>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="g-apply">Filtern</button>
+      <button class="btn btn-secondary" id="g-pgn">PGN der Auswahl laden</button>
+      <span class="muted" id="g-status">–</span>
+    </div>
+    <div class="table-wrap">
+      <table id="g-table">
+        <thead>
+          <tr>
+            <th>Datum</th><th>Quelle</th><th>Gegner</th><th>Farbe</th><th>Ergebnis</th>
+            <th>Eröffnung</th><th>Auffälligkeiten</th><th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn btn-secondary" id="g-more" hidden>Mehr laden</button>
+    </div>
+    <p class="muted small">„Auffälligkeiten“ zählt Figurenverluste, verpasste Matts (aus dem Engine-Cache),
+      verspielte Gewinnstellungen, nicht umgewandeltes K+X-Mattsetzen und Zeitverluste.
+      Der PGN-Export enthält genau die gefilterte Auswahl – praktisch für Lichess-Studien.</p>
+  </section>
+
+  <!-- Elo -->
+  <section id="tab-elo" class="panel">
+    <div class="toolbar">
+      <label>Quelle
+        <select id="elo-source">
+          <option value="lichess">Lichess Rapid (10+0)</option>
+          <option value="chesscom">Chess.com Rapid (10|0)</option>
+          <option value="combined">Kombiniert</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="elo-online" checked> Online-Rating einblenden</label>
+    </div>
+    <p class="muted small">Simulation nach FIDE-K-Formel (K=40/20/10, 400-Punkte-Kappung) – eine
+      Schätzung, keine offizielle Wertung. Die Plattform-Ratings selbst sind nicht direkt
+      vergleichbar; deshalb steht der Plattform-Vergleich vorn.</p>
+    <div class="chart-wrap"><canvas id="elo-chart"></canvas></div>
+    <div class="chart-note" id="elo-note"></div>
+  </section>
+
+  <!-- Engine -->
+  <section id="tab-engine" class="panel">
+    <h2>Schach-Engine (im Browser)</h2>
+    <p class="muted small">Die App bringt <b>Stockfish als WebAssembly</b> mit. Die Analyse läuft im
+      Web-Worker auf deinem Gerät; es wird nichts an einen Server geschickt. Einmal bewertete
+      Stellungen bleiben im lokalen Cache – auch nach einem Neustart.</p>
+    <div class="form">
+      <div class="row">
+        <label>Tiefe <input type="number" id="engine-depth" min="6" max="30" value="12"></label>
+        <label>Sek./Zug <input type="number" id="engine-seconds" min="0" step="0.1" value="0.25"></label>
+        <label>Hash (MB) <input type="number" id="engine-hash" min="16" step="16" value="256"></label>
+        <label>Threads <input type="number" id="engine-threads" min="1" max="64" value="4"></label>
+      </div>
+      <div class="row">
+        <button class="btn" id="btn-save-engine">Speichern</button>
+        <button class="btn btn-secondary" id="btn-test">Engine testen</button>
+      </div>
+      <div id="engine-test-result" class="muted"></div>
+    </div>
+    <div class="section">
+      <h2>Hinweise</h2>
+      <ul class="muted small">
+        <li><b>Sek./Zug &gt; 0</b> begrenzt die Suche nach Zeit, sonst gilt die Tiefe.</li>
+        <li>Die Einzel-Thread-WASM-Version ignoriert „Threads“ – das ist normal.</li>
+        <li>Eine laufende Analyse wird beim Schließen des Tabs abgebrochen; bereits bewertete Stellungen bleiben erhalten.</li>
+        <li>Für die „verpassten Matts“ genügt ein einmaliger Lauf; danach wird nur noch Neues analysiert.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Einstellungen -->
+  <section id="tab-settings" class="panel">
+    <h2 id="h-local">Lokale Daten</h2>
+    <div class="hint-box">
+      Die Partien liegen als SQLite-Datei im Speicher dieses Browsers. Löschen der Websitedaten,
+      ein anderer Browser oder der Privatmodus bedeuten: Daten weg. Deshalb regelmäßig ein
+      Backup herunterladen. Deine bestehende <code>data/fide.db</code> lässt sich hier 1:1 importieren.
+    </div>
+    <div class="cards" id="local-cards">
+      <div class="card"><div class="card-label">Datenbank</div><div class="card-value" id="local-size">–</div><div class="card-note" id="local-saved">–</div></div>
+      <div class="card"><div class="card-label">Partien / Evals</div><div class="card-value" id="local-counts">–</div><div class="card-note">gespeichert im Browser</div></div>
+      <div class="card"><div class="card-label">Speicher</div><div class="card-value" id="local-persist">–</div><div class="card-note" id="local-quota">–</div></div>
+    </div>
+    <div class="row">
+      <button class="btn" id="btn-db-export">Backup herunterladen (.db)</button>
+      <button class="btn btn-secondary" id="btn-db-import">Datenbank importieren</button>
+      <button class="btn btn-secondary" id="btn-persist">Speicher dauerhaft anfordern</button>
+      <button class="btn btn-secondary" id="btn-db-reset">Alles löschen</button>
+      <input type="file" id="db-file" accept=".db,.sqlite,.sqlite3" hidden>
+    </div>
+    <div id="local-status" class="muted small"></div>
+
+    <h2 id="h-data">Daten &amp; Berechnung</h2>
+    <div class="form">
+      <div class="row">
+        <label>Lichess/Chess.com-Nutzername <input type="text" id="set-username" placeholder="z. B. dein Name auf beiden Plattformen" spellcheck="false"></label>
+      </div>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="set-lichess"> Lichess laden</label>
+        <label class="check"><input type="checkbox" id="set-chesscom"> Chess.com laden</label>
+        <label class="check"><input type="checkbox" id="set-combine"> Quellen kombinieren</label>
+        <label class="check"><input type="checkbox" id="set-youth"> Jugendwertung (U18, K=40)</label>
+      </div>
+      <div class="row">
+        <label>Umrechnung Lichess (Offset)<input type="number" id="set-loffset" step="1"></label>
+        <label>Umrechnung Chess.com (Offset)<input type="number" id="set-coffset" step="1"></label>
+        <label>Start-Rating (leer = auto)<input type="number" id="set-start" step="1"></label>
+      </div>
+      <div class="row">
+        <label title="Offset-Punkte je 400 Ratingpunkte Abstand zu 1500. 0 = konstantes Offset.">Niveau-Abhängigkeit (Offset/400)<input type="number" id="set-slope" step="1"></label>
+        <label>Konfidenz Lichess (±)<input type="number" id="set-lunc" step="1" min="0"></label>
+        <label>Konfidenz Chess.com (±)<input type="number" id="set-cunc" step="1" min="0"></label>
+      </div>
+      <div class="row">
+        <label title="FIDE-Äquivalent beim Ankerwert. Platzhalter, bis eine echte Brett-Turnierleistung vorliegt.">Persönlicher Zielwert<input type="number" id="set-tfide" step="10"></label>
+        <label title="Online-Rating zum Kalibrierzeitpunkt. Leer = aktuelles Rating.">Anker Lichess (leer = aktuell)<input type="number" id="set-anchor-l" step="1"></label>
+        <label title="Online-Rating zum Kalibrierzeitpunkt. Leer = aktuelles Rating.">Anker Chess.com (leer = aktuell)<input type="number" id="set-anchor-c" step="1"></label>
+      </div>
+      <button class="btn" id="btn-save-settings">Speichern</button>
+    </div>
+    <div class="section">
+      <h2 id="h-fetch">Partien herunterladen</h2>
+      <p class="muted small">Abruf über die offiziellen APIs (Lichess monatsweise, Chess.com-Archive).
+        Beide erlauben den direkten Zugriff aus dem Browser. Danach läuft alles lokal.</p>
+      <button class="btn" id="btn-fetch">Jetzt herunterladen / aktualisieren</button>
+      <div id="fetch-status" class="muted"></div>
+    </div>
+    <div class="section">
+      <h2 id="h-lichess">Lichess-Token (optional, für Studien-Import)</h2>
+      <p class="muted small">Ohne Token funktioniert alles außer dem direkten Anlegen von Lichess-Studien –
+        die PGN-Batches stehen dann weiterhin zum Download bereit. Mit Token legt die App die Studien
+        selbst an (max. 30 neue Studien pro Tag).</p>
+
+      <div class="hint-box">
+        <b>So bekommst du den Token:</b>
+        <ol class="steps steps-compact">
+          <li><a href="https://lichess.org/account/oauth/token/create?scopes%5B%5D=study%3Awrite&description=Partie-Check" target="_blank" rel="noopener">Token-Seite auf lichess.org öffnen ↗</a> und anmelden.</li>
+          <li>Als Beschreibung z. B. <code>Partie-Check</code> eintragen.</li>
+          <li>Nur den Scope <code>study:write</code> anhaken – mehr braucht die App nicht
+            (kein Zugriff auf Partien, Profil oder Nachrichten).</li>
+          <li>„Create“ klicken und den Token kopieren. Er beginnt mit <code>lip_</code> und wird
+            von Lichess <b>nur einmal</b> angezeigt.</li>
+          <li>Token unten einfügen und „Speichern &amp; prüfen“ klicken.</li>
+        </ol>
+      </div>
+
+      <div class="hint-box">
+        <b>Wo liegt der Token?</b> Ausschließlich in der lokalen SQLite-Datei dieses Browsers –
+        wie deine Partien. Er wird nur an <code>lichess.org</code> geschickt, nie an einen anderen
+        Server. Er steckt deshalb auch in deinem Backup: bewahre die <code>.db</code>-Datei sicher auf.
+        „Token löschen“ entfernt ihn wieder.
+      </div>
+
+      <div class="form">
+        <div class="row">
+          <label>Lichess-API-Token
+            <input type="password" id="set-lichess-token" placeholder="lip_… (leer = unverändert)" autocomplete="off" spellcheck="false">
+          </label>
+          <label>Sichtbarkeit neuer Studien
+            <select id="set-study-visibility">
+              <option value="unlisted">unlisted (nur mit Link)</option>
+              <option value="public">public</option>
+              <option value="private">private</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-save-lichess">Speichern &amp; prüfen</button>
+          <button class="btn btn-secondary" id="btn-test-token">Gespeicherten Token prüfen</button>
+          <button class="btn btn-secondary" id="btn-clear-token">Token löschen</button>
+        </div>
+        <div id="lichess-token-state" class="muted small"></div>
+      </div>
+    </div>
+    <div class="section">
+      <h2>Rechtlicher Hinweis</h2>
+      <p class="muted small">Das angezeigte FIDE-Elo ist <b>simuliert/geschätzt</b> und hat keine
+        offizielle Gültigkeit. Ein echtes FIDE-Rating entsteht nur über gewertete OTB-Partien.
+        Die Daten verlassen dein Gerät nicht; es gibt keine Konten und keinen Server-Speicher.</p>
+      <p class="muted small">Lichess- und Chess.com-Daten werden über deren öffentliche APIs geladen.
+        Es gelten deren Nutzungsbedingungen und Datenschutzhinweise.</p>
+    </div>
+  </section>
+
+  <!-- Methodik -->
+  <section id="tab-methodik" class="panel">
+    <div class="method">
+      <h1>Wie die Zahlen entstehen</h1>
+      <p class="muted">Diese Seite ist absichtlich öffentlich: Jede Kennzahl in Partie-Check lässt sich
+        aus den gespeicherten Partien, den Einstellungen und dem Engine-Cache nachrechnen. Die Formeln
+        unten sind die tatsächlich implementierten – nicht nur eine ungefähre Beschreibung.</p>
+
+      <div class="hint-box">Kurzfassung: Das FIDE-Elo ist eine <b>Simulation</b> der FIDE-Ratingregeln
+        auf deinen Online-Partien. Der Plattform-Vergleich rechnet mit Erwartungswerten aus der
+        Normalverteilung. Trainingsbefunde sind feste Regeln über den Partieverlauf – bei „verpassten
+        Matts“ und „verspielten Gewinnstellungen“ zusätzlich über Stockfish-Bewertungen.</div>
+
+      <h2>1. Datenbasis</h2>
+      <ul>
+        <li><b>Quellen:</b> Lichess (<code>/api/games/user/…</code>) und Chess.com
+          (<code>/api/pub/player/…/games/archives</code>), jeweils nur Rapid. Lichess wird monatsweise
+          geladen, Chess.com archivweise mit 600&nbsp;ms Pause zwischen den Archiven.</li>
+        <li><b>Eigene Partien:</b> Eine Partie zählt nur, wenn dein Nutzername exakt (ohne
+          Groß-/Kleinschreibung) als Weiß oder Schwarz im PGN steht. Daraus folgen Farbe,
+          eigenes Rating und Gegner-Rating.</li>
+        <li><b>Zeitkontrolle:</b> Für Lichess gilt der Filter <code>lichess_tc</code>
+          (Standard <code>600+0</code> = 10+0). Chess.com ist beim Download bereits auf Rapid gefiltert.</li>
+        <li><b>Reihenfolge:</b> Alle Auswertungen sortieren nach <code>played_at</code>, bei Gleichstand
+          nach Partie-ID. Die Ergebnisse sind damit reproduzierbar.</li>
+      </ul>
+
+      <h2>2. FIDE-Elo-Simulation</h2>
+      <p>Die Simulation spielt deine Partien chronologisch nach und führt eine eigene FIDE-Wertung.
+        Sie ist <b>keine</b> offizielle FIDE-Wertung: Es gibt keine Ratingperioden, keine
+        Turnierhomogenität und keine Inaktivitätsregeln.</p>
+
+      <h3>Erwartungswert (FIDE-Logistik, 400-Punkte-Kappung)</h3>
+      <div class="formula">D = R_Gegner − R_eigen,  gekappt auf [−400, +400]
+E = 1 / (1 + 10^(D / 400))<span class="note">E ist der erwartete Punkt: 1 = Sieg, 0,5 = Remis, 0 = Niederlage.</span></div>
+
+      <h3>K-Faktor</h3>
+      <table class="param">
+        <thead><tr><th>Situation</th><th class="num">K</th></tr></thead>
+        <tbody>
+          <tr><td>erste <code>k40_games</code> gewertete Partien (Standard 30)</td><td class="num">40</td></tr>
+          <tr><td>danach</td><td class="num">20</td></tr>
+          <tr><td>Wertung hat 2400 erreicht (bleibt dauerhaft)</td><td class="num">10</td></tr>
+          <tr><td>Jugendmodus (U18) und Wertung &lt; 2300</td><td class="num">40</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Neue Wertung nach jeder Partie</h3>
+      <div class="formula">S ∈ {1, 0,5, 0}   (eigener Punkt)
+R_neu = R + K · (S − E)<span class="note">Gerundet wird wie in Python (kaufmännisch auf die letzte Stelle des exakten Binärwerts).</span></div>
+
+      <h3>Startwert</h3>
+      <ol>
+        <li>Ist unter Einstellungen ein <b>Start-Rating</b> gesetzt, beginnt die Simulation damit.</li>
+        <li>Sonst mit der FIDE-Umrechnung des <b>Gegner-Ratings aus der ersten Partie</b>
+          (Vorwertung, siehe Abschnitt 3).</li>
+        <li>Wenn beides fehlt: 1000.</li>
+      </ol>
+
+      <h3>Umrechnung Online-Rating → FIDE</h3>
+      <div class="formula">Offset(R) = max(−250, min(0, Basis + 40 · (R − 1500) / 400))
+FIDE      = R + Offset(R)</div>
+      <table class="param">
+        <thead><tr><th>Quelle</th><th class="num">Basis</th><th class="num">bei 1500</th><th class="num">bei 1900</th></tr></thead>
+        <tbody>
+          <tr><td>Lichess Rapid</td><td class="num">−120</td><td class="num">−120</td><td class="num">−80</td></tr>
+          <tr><td>Chess.com Rapid</td><td class="num">−150</td><td class="num">−150</td><td class="num">−110</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">Beispiel Lichess 1800: Offset = −120 + 40·300/400 = −90 → FIDE 1710.
+        Der Offset ist eine Faustregel, keine aus deinen Daten gemessene Größe. Beide Werte sind
+        einstellbar; 0 bei „Niveau-Abhängigkeit“ schaltet auf ein konstantes Offset.</p>
+
+      <h3>Persönlicher Zielwert</h3>
+      <div class="formula">Schätzung = Zielwert + (Rating − Anker)
+Band      = 250 + 0,1 · |Rating − Anker|<span class="note">Anker ist das Online-Rating zum Kalibrierzeitpunkt (leer = aktuelles Rapid-Rating).
+Das Ergebnis ist eine interne Orientierung, keine FIDE-Wertung.</span></div>
+
+      <h2>3. Plattform-Vergleich</h2>
+      <h3>Ratings vor der Partie</h3>
+      <p>Lichess liefert die Ratings <b>vor</b> der Partie, Chess.com die Ratings <b>danach</b>.
+        Für faire Erwartungswerte wird Chess.com deshalb rekonstruiert:</p>
+      <div class="formula">eigen_vor  = eigen_nach der zeitlich vorherigen Partie
+gegner_vor = gegner_nach + (eigen_nach − eigen_vor)<span class="note">Die Annahme: Was du gewinnst, verliert der Gegner (Nullsumme).</span></div>
+      <ul>
+        <li>Die <b>erste</b> Chess.com-Partie einer Serie hat keinen Vorgänger und wird verworfen.</li>
+        <li>Springt das eigene Rating zwischen zwei Partien um mehr als <b>20 Punkte</b>, gilt die
+          Serie als lückenhaft – die Partie wird ebenfalls verworfen (z. B. fehlende Monate).</li>
+        <li>Der Zähler „ausgelassen“ in der Oberfläche zeigt genau diese Fälle.</li>
+      </ul>
+
+      <h3>Erwartung, Punktequote, Form</h3>
+      <div class="formula">σ = 200 · √2 ≈ 282,84
+E = Φ((R_eigen − R_Gegner) / σ)        Φ = Verteilungsfunktion der Standardnormalverteilung
+Quote = (Siege + 0,5 · Remis) / Partien
+Δ     = Quote − E        (in Prozentpunkten)</div>
+      <p class="muted small">Der Vergleich nutzt bewusst die Normalverteilung; die FIDE-Simulation
+        nutzt die logistische 400er-Formel. Beide beantworten unterschiedliche Fragen und sind
+        deshalb nicht identisch.</p>
+
+      <h3>Trend</h3>
+      <div class="formula">Trend = Δ(zweite Hälfte des Zeitfensters) − Δ(erste Hälfte)<span class="note">Die Gegnerstärke ist in Δ bereits herausgerechnet – der Trend misst also nur, ob du
+gegen die erwartete Leistung besser oder schlechter wirst.</span></div>
+
+      <h3>Klassen nach Gegnerstärke</h3>
+      <p>Differenz <code>R_Gegner − R_eigen</code>, Klasse <code>lo ≤ D &lt; hi</code>:</p>
+      <table class="param">
+        <thead><tr><th>Klasse</th><th class="num">von</th><th class="num">bis</th></tr></thead>
+        <tbody>
+          <tr><td>≥ 200 stärker</td><td class="num">200</td><td class="num">∞</td></tr>
+          <tr><td>100–200 stärker</td><td class="num">100</td><td class="num">200</td></tr>
+          <tr><td>50–100 stärker</td><td class="num">50</td><td class="num">100</td></tr>
+          <tr><td>± 50 (gleich stark)</td><td class="num">−50</td><td class="num">50</td></tr>
+          <tr><td>50–100 schwächer</td><td class="num">−100</td><td class="num">−50</td></tr>
+          <tr><td>100–200 schwächer</td><td class="num">−200</td><td class="num">−100</td></tr>
+          <tr><td>≥ 200 schwächer</td><td class="num">−∞</td><td class="num">−200</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">Die Zusammenfassung „gegen Stärkere / gleich stark / gegen Schwächere“
+        nutzt dieselbe Grenze bei ±50. Liegen mindestens 90&nbsp;% der Gegner innerhalb von ±50,
+        blendet die App die Tabelle als wenig aussagekräftig aus.</p>
+
+      <h3>Zeitfenster und gleitender Schnitt</h3>
+      <ul>
+        <li>„Letzte 90 Tage“ heißt: ab dem Datum der <b>jüngsten gespeicherten Partie</b>, nicht ab heute.
+          So bleibt die Auswertung reproduzierbar, auch wenn die Daten älter sind.</li>
+        <li>Die Verlaufskurve zeigt alle Partien; der gleitende Schnitt nutzt ein Fenster von
+          <b>50 Partien</b> und ist am Anfang ein Mittel über die bereits vorhandenen Partien.</li>
+        <li>„Start“ und „Aktuell“ sind die tatsächlichen Online-Ratings der ersten und letzten Partie
+          (bei Chess.com die Nach-Wertung).</li>
+      </ul>
+
+      <h2>4. Turnierleistung, FIDE-Erstwertung, DWZ</h2>
+      <h3>Turnierleistung</h3>
+      <div class="formula">p  = Punkte / Partien
+dp = σ · Φ⁻¹(p)     (p = 1 → +800, p = 0 → −800, sonst gekappt auf ±800)
+Leistung = Ø Gegnerwertung + dp</div>
+      <p class="muted small">Diese Kennzahl wird in der App für die Erstwertung verwendet; sie
+        entspricht der FIDE-Leistungsberechnung ohne Gegner-Durchschnittsbegrenzung.</p>
+
+      <h3>FIDE-Erstwertung</h3>
+      <div class="formula">n  = Partien, P = Punkte
+Ra = (Σ R_Gegner + 2 · 1800) / (n + 2)
+p  = (P + 1) / (n + 2)              (zwei fiktive Remis gegen 1800)
+Ru = min(2200, round(Ra + σ · Φ⁻¹(p)))<span class="note">Mindestens 5 Partien und mindestens 0,5 Punkte. Veröffentlicht wird ab 1400,
+darunter lautet der Status „unter Untergrenze“.</span></div>
+
+      <h3>DWZ</h3>
+      <div class="formula">Ri    = Lösung von  Σ E(Ri, Gegner) = Punkte     (numerisch, 80 Halbierungsschritte)
+r1    = 1100 + 9·0,08·Ri / 11        für Ri &lt; 1100
+      = Ri + 0,08·(2000 − Ri)        für 1100 ≤ Ri &lt; 2000
+      = Ri                           für Ri ≥ 2000
+R_neu = max(1100, round(R + K · (W − We)))<span class="note">Mindestens 5 Partien und 0,5 Punkte für eine Erst-DWZ.</span></div>
+      <p>Der DWZ-K-Faktor startet bei 60 und sinkt mit der Zahl gewerteter Partien:</p>
+      <div class="formula">K0 (Partie 1–11): jung   60, 60, 48, 46, 44, 42, 40, 38, 36, 34, 32
+                  alt    60, 60, 44, 42, 40, 38, 36, 34, 32, 30, 28
+                  stark  60, 60, 41, 39, 37, 35, 33, 31, 29, 27, 25
+a = (2000 − DWZ) / 30    wenn Alter ≤ 20, DWZ &lt; 2000 und W ≥ We
+a = 4,0                  wenn Alter ≥ 21, DWZ &lt; 1600 und W ≥ We
+b = (DWZ + 800) / 2400   wenn W &lt; We und DWZ &lt; 1600, sonst 1,0
+K = min(80, round(K0 · b + a, 1))<span class="note">„jung“/„alt“ richtet sich nach dem Alter, „stark“ nach DWZ ≥ 2200 (Alter ≤ 25)
+bzw. ≥ 2000 (Alter &gt; 25).</span></div>
+
+      <h2>5. Trainingsbefunde</h2>
+      <p>Die Befunde sind Regeln über den nachgespielten Partieverlauf. Dafür wird jedes PGN Zug für
+        Zug mit <code>chess.js</code> nachgespielt; Kommentare liefern die Uhrzeiten
+        (<code>[%clk h:mm:ss]</code>).</p>
+      <table class="param">
+        <thead><tr><th>Befund</th><th>Regel</th><th class="num">Schwelle</th></tr></thead>
+        <tbody>
+          <tr><td>Figurensicherheit</td>
+            <td>Materialverlust ≥ 2 Bauerneinheiten nach eigenem Zug und Gegnerantwort
+              (Bauer 1, Springer/Läufer 3, Turm 5, Dame 9)</td><td class="num">ab 3 Vorfällen</td></tr>
+          <tr><td>Mattsetzen K+X</td>
+            <td>Du am Zug, Gegner hat keine Figur und keinen Bauern mehr, du hast genau eine der
+              Kombinationen Dame / Turm / zwei Läufer / Springer+Läufer; Partie nicht gewonnen
+              (Patt oder nicht umgewandelt)</td><td class="num">je Kombination ab 1</td></tr>
+          <tr><td>Eröffnungsschwäche</td>
+            <td>Punktequote je Eröffnungsname (oder ECO)</td><td class="num">≥ 5 Partien und &lt; 40&nbsp;%</td></tr>
+          <tr><td>Zeitmanagement</td>
+            <td>Niederlage mit Termination <code>time</code>, <code>timeout</code> oder
+              <code>forfeit</code></td><td class="num">ab 3 Partien</td></tr>
+          <tr><td>Matt verpasst</td>
+            <td>Engine sieht in deiner Stellung ein erzwungenes Matt (mate &gt; 0), du spielst nicht
+              den besten Zug, setzt nicht matt und lässt dem Gegner danach kein Matt</td>
+            <td class="num">ab 2 Stellungen</td></tr>
+          <tr><td>Gewinn verspielt</td>
+            <td>Engine-Bewertung ≥ +3,00 für dich, Partie aber nicht gewonnen</td>
+            <td class="num">ab 2 Stellungen</td></tr>
+        </tbody>
+      </table>
+      <p class="muted small">„Matt in N“ zählt Züge (nicht Halbzüge) aus Sicht des Spielers am Zug.
+        Ein „verpasstes Matt“ wird also nicht gezählt, wenn dein gespielter Zug der Engine-Bestzug
+        war, selbst matt setzte oder in eine Stellung führte, in der der Gegner am Matt ist.</p>
+
+      <h2>6. Engine und Cache</h2>
+      <ul>
+        <li><b>Engine:</b> Stockfish 17.1, Build <code>lite-single</code>, als WebAssembly im
+          Web-Worker. Läuft ohne Cross-Origin-Isolation (kein SharedArrayBuffer) direkt im Browser.</li>
+        <li><b>Suche:</b> Tiefe 12 <i>oder</i> 0,25&nbsp;s pro Stellung – je nachdem, was zuerst
+          greift (einstellbar). Hash 256&nbsp;MB. Die Einzel-Thread-Version ignoriert „Threads“.</li>
+        <li><b>Welche Stellungen:</b> Schnell-Analyse nimmt jede 4. eigene Stellung aus Partien mit
+          Befund oder Niederlage (max. 400). Tiefe Analyse nimmt jede 2. eigene Stellung aus allen
+          Partien (max. 1200).</li>
+        <li><b>Cache:</b> Tabelle <code>analysis</code> in derselben lokalen SQLite-Datei:
+          FEN → Centipawns, Mattdistanz, bester Zug, Tiefe. Der Schlüssel ist die FEN mit
+          normalisiertem en-passant-Feld, damit gleiche Stellungen sicher wiedergefunden werden.</li>
+        <li><b>Inkrementell:</b> Analysiert wird nur, was noch nicht im Cache liegt. Bereits bewertete
+          Stellungen werden nie automatisch überschrieben – auch nicht bei höherer Tiefe.</li>
+        <li><b>Deterministisch:</b> Gleiche Einstellungen und gleiche Stellung ergeben dasselbe
+          Ergebnis. Eine tiefere Suche kann Grenzfälle verschieben (z.&nbsp;B. „Matt in 5“ statt
+          „Matt in 3“). Die Matterkennung selbst ist deterministisch; nur der Cache muss einmal
+          gefüllt werden.</li>
+      </ul>
+
+      <h2>7. Was die Zahlen nicht sind</h2>
+      <ul>
+        <li><b>Kein offizielles FIDE-Rating.</b> Die Simulation kennt keine Ratingperioden,
+          keine Turnierkategorien, keine Inaktivitätsregeln und keine Meldung an die FIDE.</li>
+        <li><b>Keine Messung, sondern ein Modell.</b> Offsets und Startwert sind Annahmen. Wer ein
+          echtes OTB-Rating hat, kann den Anker setzen und die Schätzung daran kalibrieren.</li>
+        <li><b>Keine Genauigkeitsprozente.</b> Die App berechnet keine „Accuracy“ und keinen
+          Centipawn-Verlust pro Zug; die Engine-Schwellen sind bewusst grobe Filter.</li>
+        <li><b>Stichproben.</b> Klassen mit wenigen Partien sind Rauschen. Die App zeigt die
+          Partienzahl deshalb immer mit an.</li>
+        <li><b>Ratings sind nicht direkt vergleichbar.</b> Lichess, Chess.com und FIDE haben
+          unterschiedliche Populationen; der Plattform-Vergleich ist deshalb aussagekräftiger als
+          der Vergleich zweier absoluter Zahlen.</li>
+      </ul>
+
+      <h2>8. Quellen, Stand, Marken</h2>
+      <ul>
+        <li>FIDE Rating Regulations (gültig ab 1.&nbsp;März 2024, Änderungen zum 1.&nbsp;Oktober 2025)</li>
+        <li>DWZ-Wertungsordnung des Deutschen Schachbundes (gültig ab 8.&nbsp;Juni 2026)</li>
+        <li>Lichess-API und Chess.com Published-Data-API (öffentliche Dokumentation)</li>
+        <li>Implementierung: <code>src/elo.js</code>, <code>src/analyse.js</code>,
+          <code>src/wertung.js</code>, <code>src/detectors.js</code>, <code>src/engine.js</code></li>
+      </ul>
+      <p class="muted small"><b>Markenhinweis:</b> „FIDE“ und das FIDE-Logo sind Marken der
+        Fédération Internationale des Échecs. Diese App steht in keiner Verbindung zur FIDE und ist
+        von ihr weder geprüft noch anerkannt. „FIDE-Elo“ wird hier ausschließlich beschreibend
+        verwendet. „Lichess“ und „Chess.com“ sind Marken ihrer jeweiligen Inhaber.</p>
+      <p class="muted small">Stand der Beschreibung: Dezember 2026. Änderungen an den Formeln werden
+        hier nachgezogen.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Partie-Check · Lichess + Chess.com auswerten · Daten bleiben im Browser</span>
+  <a href="#methodik">Methodik &amp; Formeln</a>
+  <span>FIDE-Elo ist eine Schätzung, keine offizielle Wertung. Keine Verbindung zur FIDE.</span>
+</footer>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

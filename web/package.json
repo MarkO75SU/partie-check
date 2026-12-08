@@ -1,0 +1,22 @@
+{
+  "name": "partie-check",
+  "private": true,
+  "version": "2.1.0",
+  "type": "module",
+  "description": "Lichess- und Chess.com-Partien lokal im Browser auswerten – inkl. FIDE-Elo-Schätzung.",
+  "scripts": {
+    "dev": "vite",
+    "build": "node scripts/copy-engine.mjs && vite build",
+    "preview": "vite preview",
+    "engine:copy": "node scripts/copy-engine.mjs",
+    "test": "node tests/parity.mjs"
+  },
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "sql.js": "^1.13.0",
+    "stockfish": "^17.1.0"
+  },
+  "devDependencies": {
+    "vite": "^7.1.0"
+  }
+}
