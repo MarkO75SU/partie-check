@@ -1,7 +1,7 @@
 /* Partie-Check – Einstiegspunkt: Tabs verdrahten, Module registrieren, starten. */
 import * as db from "./db.js";
 import { activateTab, goTo, onTab, resolveHash } from "./ui/tabs.js";
-import { $, esc } from "./ui/base.js";
+import { $, api, esc } from "./ui/base.js";
 import { loadDashboard, renderOnboarding } from "./ui/dashboard.js";
 import { loadVergleich, loadElo } from "./ui/compare.js";
 import { loadTraining, loadMissedMates, loadEngine, pollEngineStatus } from "./ui/training.js";
@@ -70,6 +70,14 @@ async function init() {
     activateTab(start.name, start.scrollTo);
   } else {
     loadDashboard();
+  }
+
+  // Nachspielen im Hintergrund vorbereiten, damit der Training-Tab spaeter
+  // sofort da ist. Nur wenn Partien vorhanden sind.
+  if (db.countGames() > 0) {
+    setTimeout(() => {
+      api("/api/training/warm", { method: "POST" }).catch(() => {});
+    }, 1500);
   }
 }
 

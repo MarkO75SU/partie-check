@@ -561,6 +561,15 @@ export async function handle(path, opts = {}) {
     await persistDerived(games);
     return { findings: attachColors(findings, games), eval_count: db.evalCount() };
   }
+  if (route === "/api/training/warm" && method === "POST") {
+    const games = cachedGames();
+    if (!games.length) return { started: false, reason: "keine Partien" };
+    // Absichtlich nicht awaiten: die Oberflaeche soll sofort weiterarbeiten.
+    ensureReplay(games)
+      .then(() => persistDerived(games))
+      .catch(() => { /* Fehler zeigt der Training-Tab */ });
+    return { started: true, games: games.length, status: getReplayState() };
+  }
   if (route === "/api/training/status") {
     return getReplayState();
   }
