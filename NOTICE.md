@@ -23,19 +23,22 @@ Copyright (C) 2026 Markus Otte
 
 Die Lizenztexte der GPL-3.0-Bestandteile:
 
-- Stockfish: `web/public/engine/Copying.txt` (wird beim Build aus
+- Stockfish: `public/engine/Copying.txt` (wird beim Build aus
   `node_modules/stockfish/Copying.txt` kopiert)
-- chessground: `web/src/vendor/chessground.esm.js` – die Datei stammt
+- chessground: `src/vendor/chessground.esm.js` – die Datei stammt
   unverändert aus dem npm-Paket `chessground@9.0.1`
 
 Die BSD-, MIT- und GPL-Lizenztexte bleiben von der GPL-3.0 der App unberührt;
 sie gelten jeweils für den betreffenden Bestandteil weiter.
+
+Wer über „Engine → Eigene Engine“ einen anderen Build lädt, verwendet diesen
+unter dessen eigenen Lizenzbedingungen. Die App gibt die Datei nicht weiter.
 
 ## Nicht mitgeliefert
 
 - Die Datenbank `data/fide.db` mit den Partien ist **nicht** Teil des
   Repositories. Jede Person, die die App nutzt, hält ihre eigenen Daten lokal
   im Browser.
-- Die Test-Fixtures (`web/tests/fixtures/`) enthalten echte Partien und sind
+- Die Test-Fixtures (`tests/fixtures/`) enthalten echte Partien und sind
   deshalb ebenfalls nicht im Repository. Sie lassen sich mit
-  `python web/tests/make_fixtures.py` aus der eigenen Datenbank erzeugen.
+  `python tests/make_fixtures.py` aus der eigenen Datenbank erzeugen.

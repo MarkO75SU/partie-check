@@ -482,6 +482,47 @@ export async function handle(path, opts = {}) {
   if (route === "/api/engine/test") {
     return engine.test();
   }
+  if (route === "/api/engine/custom" && method === "GET") {
+    const settings = db.getAllSettings();
+    return {
+      source: settings.engine_source,
+      kind: settings.engine_custom_kind,
+      name: settings.engine_custom_name,
+      meta: await db.customEngineInfo(),
+    };
+  }
+  if (route === "/api/engine/custom" && method === "POST") {
+    if (!body.js) return { ok: false, error: "Keine Engine-JS-Datei empfangen." };
+    const kind = body.kind === "single" ? "single" : "pair";
+    const meta = await db.saveCustomEngine({
+      js: body.js,
+      wasm: body.wasm || null,
+      name: body.name || "Eigene Engine",
+      kind,
+    });
+    db.setSetting("engine_source", "custom");
+    db.setSetting("engine_custom_name", meta.name);
+    db.setSetting("engine_custom_kind", kind);
+    engine.invalidate();
+    const test = await engine.test();
+    return { ok: true, meta, test, status: engine.getStatus() };
+  }
+  if (route === "/api/engine/custom" && method === "DELETE") {
+    await db.deleteCustomEngine();
+    db.setSetting("engine_source", "builtin");
+    db.setSetting("engine_custom_name", "");
+    engine.invalidate();
+    return { ok: true, status: engine.getStatus() };
+  }
+  if (route === "/api/engine/source" && method === "POST") {
+    const source = body.source === "custom" ? "custom" : "builtin";
+    if (source === "custom" && !(await db.customEngineInfo())) {
+      return { ok: false, error: "Es ist noch keine eigene Engine gespeichert." };
+    }
+    db.setSetting("engine_source", source);
+    engine.invalidate();
+    return { ok: true, status: engine.getStatus() };
+  }
   if (route === "/api/engine/detect") {
     return { paths: [] };
   }
@@ -498,12 +539,15 @@ export async function handle(path, opts = {}) {
   if (route === "/api/settings" && method === "POST") {
     if (body.clear_token) db.setSetting("lichess_token", "");
     let tokenChanged = false;
+    let engineChanged = false;
     for (const [key, value] of Object.entries(body.settings || {})) {
       if (!(key in DEFAULTS)) continue;
       if (key === "lichess_token" && !String(value).trim()) continue;
       if (key === "lichess_token") tokenChanged = true;
+      if (key.startsWith("engine_")) engineChanged = true;
       db.setSetting(key, value);
     }
+    if (engineChanged) engine.invalidate();
     const result = { ok: true };
     if (tokenChanged) {
       try {

@@ -22,6 +22,10 @@ export const DEFAULTS = {
   engine_hash: "256",
   engine_depth: "12",
   engine_seconds: "0.25",
+  // "builtin" = mitgelieferte Stockfish-WASM, "custom" = vom Nutzer geladene Datei
+  engine_source: "builtin",
+  engine_custom_name: "",
+  engine_custom_kind: "pair",
   current_lichess_rapid: "",
   current_chesscom_rapid: "",
   t_fide_est: "800",

@@ -11,7 +11,9 @@ import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import { BOOL_KEYS, DEFAULTS, normalizeSetting } from "./settings.js";
 
 const IDB_NAME = "fide-rechner";
+const IDB_VERSION = 2;
 const IDB_STORE = "sqlite";
+const IDB_ENGINE = "engine";
 const IDB_KEY = "fide.db";
 const SAVE_DELAY = 400;
 
@@ -30,10 +32,16 @@ const listeners = new Set();
 
 function idbOpen() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, 1);
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
     req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(IDB_STORE)) {
-        req.result.createObjectStore(IDB_STORE);
+      const conn = req.result;
+      if (!conn.objectStoreNames.contains(IDB_STORE)) {
+        conn.createObjectStore(IDB_STORE);
+      }
+      // Eigene Engine-Dateien liegen getrennt von der SQLite-Datei: sie sind
+      // gross und gehoeren nicht ins Backup der Partien.
+      if (!conn.objectStoreNames.contains(IDB_ENGINE)) {
+        conn.createObjectStore(IDB_ENGINE);
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -41,31 +49,31 @@ function idbOpen() {
   });
 }
 
-async function idbGet(key) {
+async function idbGet(key, store = IDB_STORE) {
   const conn = await idbOpen();
   return new Promise((resolve, reject) => {
-    const tx = conn.transaction(IDB_STORE, "readonly");
-    const req = tx.objectStore(IDB_STORE).get(key);
+    const tx = conn.transaction(store, "readonly");
+    const req = tx.objectStore(store).get(key);
     req.onsuccess = () => resolve(req.result || null);
     req.onerror = () => reject(req.error);
   });
 }
 
-async function idbSet(key, value) {
+async function idbSet(key, value, store = IDB_STORE) {
   const conn = await idbOpen();
   return new Promise((resolve, reject) => {
-    const tx = conn.transaction(IDB_STORE, "readwrite");
-    tx.objectStore(IDB_STORE).put(value, key);
+    const tx = conn.transaction(store, "readwrite");
+    tx.objectStore(store).put(value, key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
 }
 
-async function idbDelete(key) {
+async function idbDelete(key, store = IDB_STORE) {
   const conn = await idbOpen();
   return new Promise((resolve, reject) => {
-    const tx = conn.transaction(IDB_STORE, "readwrite");
-    tx.objectStore(IDB_STORE).delete(key);
+    const tx = conn.transaction(store, "readwrite");
+    tx.objectStore(store).delete(key);
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
   });
@@ -352,6 +360,55 @@ export function loadAllEvals() {
 
 export function clearEvals() {
   run("DELETE FROM analysis");
+}
+
+/* -------------------------------------------------- Eigene Engine-Dateien */
+
+const ENGINE_JS = "engine.js";
+const ENGINE_WASM = "engine.wasm";
+const ENGINE_META = "engine.meta";
+
+/**
+ * Eigene Engine ablegen. Die Dateien liegen in IndexedDB, nicht in der
+ * SQLite-Datei - so bleiben Backup-Groesse und Speichervorgaenge der Partien
+ * unberuehrt.
+ */
+export async function saveCustomEngine({ js, wasm = null, name = "", kind = "pair" }) {
+  if (!js || !js.byteLength) throw new Error("Die Engine-JS-Datei ist leer.");
+  await idbSet(ENGINE_JS, new Uint8Array(js), IDB_ENGINE);
+  if (wasm && wasm.byteLength) {
+    await idbSet(ENGINE_WASM, new Uint8Array(wasm), IDB_ENGINE);
+  } else {
+    await idbDelete(ENGINE_WASM, IDB_ENGINE);
+  }
+  const meta = {
+    name: name || "Eigene Engine",
+    kind,
+    js_size: js.byteLength,
+    wasm_size: wasm && wasm.byteLength ? wasm.byteLength : 0,
+    saved_at: Date.now(),
+  };
+  await idbSet(ENGINE_META, meta, IDB_ENGINE);
+  return meta;
+}
+
+export async function loadCustomEngine() {
+  const [js, wasm, meta] = await Promise.all([
+    idbGet(ENGINE_JS, IDB_ENGINE),
+    idbGet(ENGINE_WASM, IDB_ENGINE),
+    idbGet(ENGINE_META, IDB_ENGINE),
+  ]);
+  return { js: js || null, wasm: wasm || null, meta: meta || null };
+}
+
+export async function customEngineInfo() {
+  return idbGet(ENGINE_META, IDB_ENGINE);
+}
+
+export async function deleteCustomEngine() {
+  await idbDelete(ENGINE_JS, IDB_ENGINE);
+  await idbDelete(ENGINE_WASM, IDB_ENGINE);
+  await idbDelete(ENGINE_META, IDB_ENGINE);
 }
 
 /* ----------------------------------------------------- Import / Backup */

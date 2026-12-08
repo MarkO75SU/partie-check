@@ -18,6 +18,57 @@ const SEARCH_GRACE_MS = 200;
 
 const WORKER_URL = "/engine/stockfish.js";
 
+/* ------------------------------------------------------- Eigene Engine */
+
+/** Bytes als Base64 (chunkweise, damit grosse WASM-Dateien nicht den Stack sprengen). */
+export function bytesToBase64(bytes) {
+  const view = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  const chunk = 0x8000;
+  let binary = "";
+  for (let i = 0; i < view.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, view.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+/**
+ * Ersetzt den WASM-Dateinamen im Engine-Skript durch eine data:-URL.
+ *
+ * Hintergrund: Stockfish laedt seine WASM-Datei relativ zum eigenen
+ * Skript-Pfad. Ein aus Dateien geladener Build laeuft aber aus einem
+ * Blob-Worker, dessen Pfad ins Leere zeigt. Der Emscripten-Loader erkennt
+ * data:-URLs und ueberspringt dann jede Pfadbildung - deshalb dieser Weg.
+ *
+ * Builds, die die WASM-Datei bereits eingebettet haben (single-file),
+ * brauchen keine Ersetzung; dann meldet die Funktion `hits: 0`.
+ */
+export function patchWasmPath(source, wasmDataUrl) {
+  let hits = 0;
+  const patched = source.replace(/(["'])([\w.\-/]+\.wasm)\1/g, (match, quote) => {
+    hits += 1;
+    return quote + wasmDataUrl + quote;
+  });
+  return { source: patched, hits };
+}
+
+/** Aus Dateien geladene Engine als Blob-Worker-URL vorbereiten. */
+export async function buildCustomWorkerUrl(stored, kind = "pair") {
+  if (!stored || !stored.js) {
+    throw new Error("Eigene Engine: die JS-Datei fehlt im Browser-Speicher.");
+  }
+  let text = new TextDecoder().decode(stored.js);
+  if (kind !== "single") {
+    if (!stored.wasm) {
+      throw new Error("Eigene Engine: die WASM-Datei fehlt. Bitte beide Dateien laden " +
+        "oder den Einzeldatei-Modus waehlen.");
+    }
+    const dataUrl = "data:application/octet-stream;base64," + bytesToBase64(stored.wasm);
+    text = patchWasmPath(text, dataUrl).source;
+  }
+  const blob = new Blob([text], { type: "text/javascript" });
+  return URL.createObjectURL(blob);
+}
+
 class EngineService {
   constructor() {
     this.worker = null;
@@ -30,16 +81,35 @@ class EngineService {
     this.ready = null;
     this.activeSearch = null;
     this.uciName = "";
+    this.workerUrl = null;
+    this.blobUrls = [];
+    this.source = "builtin";
+    this.customName = "";
   }
 
   /* ----------------------------------------------------------- Worker */
+
+  /** Worker-Adresse bestimmen: mitgelieferte Datei oder gespeicherte Engine. */
+  async _resolveWorker() {
+    if (this.worker || this.workerUrl) return;
+    const settings = db.getAllSettings();
+    this.source = settings.engine_source === "custom" ? "custom" : "builtin";
+    this.customName = settings.engine_custom_name || "";
+    if (this.source === "builtin") {
+      this.workerUrl = WORKER_URL;
+      return;
+    }
+    const stored = await db.loadCustomEngine();
+    this.workerUrl = await buildCustomWorkerUrl(stored, settings.engine_custom_kind || "pair");
+    this.blobUrls.push(this.workerUrl);
+  }
 
   _ensureWorker() {
     if (this.worker) {
       clearTimeout(this.idleTimer);
       return this.worker;
     }
-    const worker = new Worker(WORKER_URL);
+    const worker = new Worker(this.workerUrl || WORKER_URL);
     this.worker = worker;
     this.uciName = "";
 
@@ -124,6 +194,7 @@ class EngineService {
   }
 
   async _prepare() {
+    await this._resolveWorker();
     const worker = this._ensureWorker();
     if (!this._prepared) {
       const opts = this._options();
@@ -168,7 +239,11 @@ class EngineService {
     return {
       ...this.status,
       eta_s: this._eta(),
-      engine: this.uciName || "Stockfish (WASM)",
+      engine: this.uciName || (this.source === "custom"
+        ? (this.customName || "Eigene Engine")
+        : "Stockfish (WASM)"),
+      source: this.source,
+      custom_name: this.customName,
     };
   }
 
@@ -185,10 +260,13 @@ class EngineService {
   async test() {
     try {
       await this._prepare();
-      const name = this.uciName || "Stockfish (WASM)";
-      return { ok: true, name };
+      const fallback = this.source === "custom"
+        ? (this.customName || "Eigene Engine")
+        : "Stockfish (WASM)";
+      const name = this.uciName || fallback;
+      return { ok: true, name, source: this.source };
     } catch (err) {
-      return { ok: false, error: err.message || String(err) };
+      return { ok: false, error: err.message || String(err), source: this.source };
     }
   }
 
@@ -291,6 +369,21 @@ class EngineService {
     this._prepared = false;
     this.activeSearch = null;
     this.uciName = "";
+    for (const url of this.blobUrls) {
+      try {
+        URL.revokeObjectURL(url);
+      } catch (_) {
+        /* egal */
+      }
+    }
+    this.blobUrls = [];
+    this.workerUrl = null;
+  }
+
+  /** Nach Aenderungen an der Engine-Auswahl: alten Worker und Blob-URLs verwerfen. */
+  invalidate() {
+    this.terminate();
+    this._uciOk = null;
   }
 }
 

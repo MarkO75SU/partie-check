@@ -1,9 +1,8 @@
-"""Zentrale Pfade der App.
+"""Zentrale Pfade des Oracles.
 
 Mit der Umgebungsvariablen ``FIDA_DATA_DIR`` laesst sich das komplette
-Datenverzeichnis umlenken (z. B. auf ein persistentes Volume bei Hosting).
-Ohne Angabe bleibt es beim Ordner ``data/`` im Repository-Wurzelverzeichnis
-(die Python-Referenz selbst liegt unter ``legacy/python/``).
+Datenverzeichnis umlenken (z. B. auf ein temporaeres Verzeichnis im Test).
+Ohne Angabe bleibt es beim Ordner ``data/`` im Repository-Wurzelverzeichnis.
 """
 import os
 

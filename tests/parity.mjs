@@ -2,8 +2,8 @@
  * Paritaetstest: vergleicht die JS-Portierung mit den Ergebnissen der
  * Python-Implementierung auf denselben Partien.
  *
- *   python web/tests/make_fixtures.py
- *   node web/tests/parity.mjs
+ *   python tests/make_fixtures.py
+ *   node tests/parity.mjs
  *
  * Die Python-Seite ist das Orakel: alle fachlichen Zahlen muessen uebereinstimmen.
  */
@@ -29,7 +29,7 @@ const FIXTURES = join(HERE, "fixtures");
 // Fixtures enthalten echte Partien und sind deshalb nicht im Repository.
 if (!existsSync(FIXTURES)) {
   console.error("Fixtures fehlen. Erzeuge sie zuerst mit:");
-  console.error("  python web/tests/make_fixtures.py");
+  console.error("  python tests/make_fixtures.py");
   process.exit(1);
 }
 

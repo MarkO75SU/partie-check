@@ -288,6 +288,50 @@
       </div>
       <div id="engine-test-result" class="muted"></div>
     </div>
+
+    <div class="section" id="engine-custom">
+      <h2>Eigene Engine verwenden</h2>
+      <p class="muted small">Statt der mitgelieferten Stockfish-Version kannst du eine eigene
+        Browser-Engine laden – zum Beispiel einen neueren oder stärkeren Stockfish-Build.
+        Die Dateien bleiben <b>im Browser</b> (IndexedDB) und werden nirgendwohin geschickt.
+        Sie sind <b>nicht</b> Teil des Datenbank-Backups.</p>
+      <div class="form">
+        <div class="row">
+          <label>Aktive Engine
+            <select id="engine-source">
+              <option value="builtin">Mitgeliefert (Stockfish 17.1 Lite)</option>
+              <option value="custom">Eigene Datei</option>
+            </select>
+          </label>
+        </div>
+        <div class="row">
+          <label>Engine-Skript (.js)
+            <input type="file" id="engine-js-file" accept=".js,text/javascript,application/javascript">
+          </label>
+          <label>WASM-Datei (.wasm, optional)
+            <input type="file" id="engine-wasm-file" accept=".wasm,application/wasm">
+          </label>
+          <label class="check"><input type="checkbox" id="engine-single-file">
+            WASM ist in der .js enthalten</label>
+        </div>
+        <div class="row">
+          <button class="btn" id="btn-engine-upload">Hochladen &amp; testen</button>
+          <button class="btn btn-secondary" id="btn-engine-remove">Eigene Engine entfernen</button>
+        </div>
+        <div id="engine-custom-status" class="muted small"></div>
+      </div>
+      <details class="muted small">
+        <summary>Woher bekomme ich die Dateien?</summary>
+        <p>Die Engine-Dateien stecken im npm-Paket <code>stockfish</code> (Ordner
+          <code>src/</code>) oder in den Release-Archiven von
+          <a href="https://github.com/official-stockfish/Stockfish/releases" target="_blank" rel="noopener">Stockfish</a>.
+          Nimm einen <b>WASM-Browser-Build</b> (Dateinamen mit <code>-single</code> bzw.
+          <code>.wasm</code>), keine Windows-/Linux-Binärdatei.</p>
+        <p>Funktioniert haben Builds mit getrennter <code>.js</code> und <code>.wasm</code> sowie
+          Einzeldatei-Builds, die die WASM-Datei schon enthalten. Die Engine muss UCI über
+          <code>postMessage</code> sprechen – das ist bei Stockfish-WASM-Builds der Fall.</p>
+      </details>
+    </div>
     <div class="section">
       <h2>Hinweise</h2>
       <ul class="muted small">
@@ -295,6 +339,8 @@
         <li>Die Einzel-Thread-WASM-Version ignoriert „Threads“ – das ist normal.</li>
         <li>Eine laufende Analyse wird beim Schließen des Tabs abgebrochen; bereits bewertete Stellungen bleiben erhalten.</li>
         <li>Für die „verpassten Matts“ genügt ein einmaliger Lauf; danach wird nur noch Neues analysiert.</li>
+        <li>Eine eigene Engine ersetzt nur die Berechnung. Bereits gecachte Stellungen werden
+          nicht neu bewertet – der Cache gehört zur Datenbank, nicht zur Engine.</li>
       </ul>
     </div>
   </section>
@@ -617,6 +663,11 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
       <ul>
         <li><b>Engine:</b> Stockfish 17.1, Build <code>lite-single</code>, als WebAssembly im
           Web-Worker. Läuft ohne Cross-Origin-Isolation (kein SharedArrayBuffer) direkt im Browser.</li>
+        <li><b>Eigene Engine:</b> Unter „Engine“ lässt sich eine andere Stockfish-WASM-Version
+          laden. Die Dateien liegen in IndexedDB, getrennt von der Partien-Datenbank, und gehören
+          deshalb <b>nicht</b> ins Backup. Beim Start wird der im Skript genannte WASM-Dateiname
+          durch eine <code>data:</code>-URL ersetzt, weil ein Blob-Worker kein sinnvolles
+          Basisverzeichnis hat; Einzeldatei-Builds (WASM eingebettet) werden unverändert geladen.</li>
         <li><b>Suche:</b> Tiefe 12 <i>oder</i> 0,25&nbsp;s pro Stellung – je nachdem, was zuerst
           greift (einstellbar). Hash 256&nbsp;MB. Die Einzel-Thread-Version ignoriert „Threads“.</li>
         <li><b>Welche Stellungen:</b> Schnell-Analyse nimmt jede 4. eigene Stellung aus Partien mit

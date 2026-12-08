@@ -4,14 +4,12 @@ Unterstuetzte Syntax: ``KEY=WERT`` je Zeile, ``#`` als Kommentar, optional
 einfache oder doppelte Anfuehrungszeichen um den Wert. Bereits gesetzte
 Umgebungsvariablen haben Vorrang (die Datei ueberschreibt nichts).
 
-Die Python-Referenz liegt unter ``legacy/python/``; ``.env`` und ``data/``
-bleiben im Repository-Wurzelverzeichnis (drei Ebenen hoeher).
+Die Python-Referenz ist das Paket ``oracle/`` im Repository-Wurzelverzeichnis;
+``.env`` und ``data/`` liegen dort ebenfalls.
 """
 import os
 
-REPO_ROOT = os.path.abspath(
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
-)
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 BASE_DIR = REPO_ROOT
 ENV_PATH = os.path.join(REPO_ROOT, ".env")
 

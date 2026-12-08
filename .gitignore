@@ -12,12 +12,12 @@ venv/
 
 # Node / Vite
 node_modules/
-web/dist/
-web/public/engine/
+dist/
+public/engine/
 
 # Test-Fixtures enthalten echte Partien (Namen, PGNs) – lokal mit
-# `python web/tests/make_fixtures.py` aus der eigenen DB erzeugen.
-web/tests/fixtures/
+# `python tests/make_fixtures.py` aus der eigenen DB erzeugen.
+tests/fixtures/
 
 # Betriebssystem / Editor
 .DS_Store

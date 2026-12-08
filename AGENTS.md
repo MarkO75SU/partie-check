@@ -3,8 +3,8 @@
 ## Chess.com-Partien üben → PGN exportieren → in Lichess einfügen
 
 **Auslöser:** Sobald ich (der Agent) vorschlage oder die App vorschlägt, Chess.com-Partien
-zu üben (z. B. Detektoren in `web/src/detectors.js` bzw. der Referenz
-`legacy/python/services/detectors.py`, Training-Tab, „verspielte
+zu üben (z. B. Detektoren in `src/detectors.js` bzw. der Referenz
+`oracle/detectors.py`, Training-Tab, „verspielte
 Gewinnstellungen“, „verpasste Matts“ aus Chess.com), gilt zusätzlich immer:
 
 > Die betroffenen Chess.com-Partien als **PGN exportieren** und **in Lichess einfügen**,
@@ -30,7 +30,7 @@ Gewinnstellungen“, „verpasste Matts“ aus Chess.com), gilt zusätzlich imme
 
 3. **In Lichess einfügen**
    - **Komfortabel:** Training-Tab → „Auffällige Partien → Lichess-Studien“ (Modul
-     `web/src/export.js`, Referenz `legacy/python/services/lichess_export.py`). Ohne Token
+     `src/export.js`, Referenz `oracle/lichess_export.py`). Ohne Token
      entstehen PGN-Batches zum Download, mit Token (`study:write`) legt die App die Studien
      direkt an.
    - **Einzelpartie:** `https://lichess.org/import` öffnen, PGN in das Textfeld einfügen,

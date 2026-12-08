@@ -5,8 +5,7 @@ Fehler, verpasste Matts – und daraus eine **FIDE-Elo-Schätzung** ableiten. L�
 statische Web-App vollständig im Browser. Es gibt keinen Server, keine Konten und keinen
 Upload deiner Partien.
 
-**Live:** nach dem Deployment auf Vercel (siehe unten) – die App ist eine reine
-`dist/`-Auslieferung, alle Berechnungen laufen lokal.
+**Live:** <https://partie-check.vercel.app> (bzw. die eigene Vercel-Domain)
 
 ## Was die App macht
 
@@ -19,25 +18,27 @@ Upload deiner Partien.
 - **Partien-Browser** mit Filtern und PGN-Export der Auswahl.
 - **Lichess-Studien**: auffällige Chess.com-Partien als PGN-Batches oder – mit Token –
   direkt als Studien anlegen, inklusive „leere Kapitel entfernen“.
+- **Eigene Engine**: statt der mitgelieferten Stockfish-Version lässt sich ein anderer
+  WASM-Build laden (siehe unten).
 
 ## Daten bleiben lokal
 
 Die Partien liegen als **SQLite-Datei in IndexedDB** im Browserprofil:
 
 - kein Backend, keine Datenbank auf einem Server, kein Tracking;
-- Netzwerkzugriffe nur zu `lichess.org` und `api.chess.com` (öffentliche APIs) sowie
-  zum Laden der lokalen Stockfish-WASM-Datei;
+- Netzwerkzugriffe nur zu `lichess.org` und `api.chess.com` (öffentliche APIs);
 - Löschen der Websitedaten, ein anderer Browser oder der Privatmodus bedeuten:
   Daten weg. Deshalb gibt es **Backup herunterladen** und **Datenbank importieren**;
 - der Lichess-Token (optional, Scope `study:write`) liegt in derselben lokalen
-  Datenbank – und damit auch im Backup.
+  Datenbank – und damit auch im Backup;
+- eine selbst geladene Engine liegt in einem **separaten** IndexedDB-Speicher und ist
+  **nicht** Teil des Backups.
 
 Die App zeigt diese Hinweise beim ersten Start und unter „Einstellungen → Lokale Daten“.
 
 ## Schnellstart
 
 ```powershell
-cd web
 npm install
 npm run dev          # http://localhost:5173
 ```
@@ -45,7 +46,6 @@ npm run dev          # http://localhost:5173
 Produktionsbuild:
 
 ```powershell
-cd web
 npm run build        # kopiert Stockfish nach public/engine und baut dist/
 npm run preview      # http://localhost:4173
 ```
@@ -55,24 +55,12 @@ Beim ersten Start: Nutzernamen eintragen, Partien herunterladen – oder eine be
 
 ## Deployment auf Vercel
 
-Das Repository enthält **eine** Anwendung: die statische Browser-App unter `web/`.
-Die Python-Fassung unter `legacy/python/` wird nicht deployt und ist über
-`.vercelignore` vom Upload ausgeschlossen.
+Das Repository **ist** die App: Vite im Wurzelverzeichnis, statischer Build nach `dist/`.
 
-`vercel.json` beschreibt genau einen Service:
-
-- Service `web`, Wurzel `web`, Framework `vite`
-- öffentlich auf `/` (einzige Rewrite-Regel)
-- keine internen Services, deshalb **keine Bindings**
-- keine Serverless Functions, keine Umgebungsvariablen, keine Datenbank
-
-Beim Import in Vercel das Repository auswählen und die erkannte Konfiguration
-übernehmen – Root Directory `./`, da `vercel.json` den Service bereits festlegt.
-Die Stockfish-WASM-Datei wird beim Build aus `node_modules` nach `public/engine/`
-kopiert.
-
-Alternative ohne Services: im Import-Dialog **Root Directory** auf `web` setzen und
-das Preset **Vite** wählen; dann wird `vercel.json` nicht gebraucht.
+- Import in Vercel mit Root Directory `./` und Preset **Vite** – fertig.
+- `vercel.json` setzt nur Cache-Header für `/assets/` und `/engine/`.
+- Keine Serverless Functions, keine Umgebungsvariablen, keine Datenbank, keine Services.
+- Die Stockfish-WASM-Datei wird beim Build aus `node_modules` kopiert.
 
 ## Lichess-Token (optional)
 
@@ -86,6 +74,30 @@ Für den direkten Studien-Import braucht die App einen Token mit dem Scope
 
 Ohne Token funktioniert alles außer dem direkten Anlegen von Studien; die PGN-Batches
 stehen dann zum Download bereit. Der Token wird nur an `lichess.org` geschickt.
+
+## Eigene Engine laden
+
+Unter **Engine → Eigene Engine verwenden**:
+
+1. Engine-Skript (`.js`) und – falls getrennt – die `.wasm`-Datei auswählen.
+2. „Hochladen & testen“: Die App speichert beide Dateien in IndexedDB und prüft, ob die
+   Engine auf `uci` antwortet.
+3. Die aktive Engine lässt sich jederzeit umschalten; „Eigene Engine entfernen“ löscht
+   die Dateien wieder.
+
+Bezugsquellen: npm-Paket `stockfish` (Ordner `src/`) oder die Release-Archive von
+<https://github.com/official-stockfish/Stockfish/releases>. Es muss ein **WASM-Build für
+den Browser** sein, keine Windows-/Linux-Binärdatei.
+
+Technischer Hintergrund: Stockfish lädt seine WASM-Datei relativ zum eigenen Skriptpfad.
+Eine aus Dateien geladene Engine läuft aber aus einem Blob-Worker, dessen Pfad ins Leere
+zeigt. Die App ersetzt deshalb im Skript den WASM-Dateinamen durch eine `data:`-URL –
+der Emscripten-Loader erkennt das und überspringt die Pfadbildung. Builds, die die
+WASM-Datei bereits einbetten, funktionieren ohne Anpassung.
+
+Bereits gecachte Stellungen werden nach einem Engine-Wechsel **nicht** neu bewertet:
+Der Cache gehört zur Datenbank, nicht zur Engine. Wer neu bewerten will, leert den Cache
+über die Einstellungen.
 
 ## Wie die Zahlen entstehen
 
@@ -104,46 +116,38 @@ verlinkbar über `#methodik`). Kurz:
 ## Projektstruktur
 
 ```
-web/                 Browser-App (Vite, ES-Module) – das ausgelieferte Produkt
-  src/db.js          SQLite/WASM + IndexedDB-Persistenz, Import/Export
-  src/elo.js         FIDE-Simulation, Umrechnung Online → FIDE
-  src/analyse.js     Plattform-Vergleich (Form, Trend, Buckets)
-  src/wertung.js     Turnierleistung, FIDE-Erstwertung, DWZ
-  src/detectors.js   Trainingsbefunde (PGN-Replay)
-  src/engine.js      Stockfish-Worker + Eval-Cache
-  src/api.js         lokaler Router für alle /api-Aufrufe
-  src/main.js        Oberfläche
-  tests/             Paritätstests gegen die Python-Referenz
-legacy/python/       Python-Referenz (FastAPI-Version, Orakel für Parität)
+/                    Vite-App: index.html, vite.config.js, package.json
+src/                 Browser-Code
+  db.js              SQLite/WASM + IndexedDB-Persistenz, Import/Export, Engine-Dateien
+  elo.js             FIDE-Simulation, Umrechnung Online → FIDE
+  analyse.js         Plattform-Vergleich (Form, Trend, Buckets)
+  wertung.js         Turnierleistung, FIDE-Erstwertung, DWZ
+  detectors.js       Trainingsbefunde (PGN-Replay)
+  engine.js          Stockfish-Worker, Engine-Auswahl, Eval-Cache
+  api.js             lokaler Router für alle /api-Aufrufe
+  main.js            Oberfläche
+public/engine/       Stockfish-Build (beim Build erzeugt, nicht im Repo)
+scripts/             copy-engine.mjs
+tests/               Paritätstest + Fixture-Generator
+oracle/              Python-Rechenkerne als Prüfmaßstab (nicht deployt)
 data/                lokale Datenbanken – nicht im Repo
 ```
 
-Die Python-Version unter `legacy/python/` ist die Referenzimplementierung und wird
-**nicht** mehr ausgeliefert. Sie dient als unabhängiges Orakel: `web/tests/parity.mjs`
-vergleicht Elo, Vergleich, Training, verpasste Matts und DWZ mit Erwartungswerten, die
-aus der Python-Implementierung stammen. Sie liest weiterhin `data/fide.db` und `.env`
-im Repository-Wurzelverzeichnis.
-
-Vor dem Umbau war sie die laufende App (`python run.py`, Port 8000). Starten lässt sie
-sich weiterhin direkt aus ihrem Ordner:
+## Tests
 
 ```powershell
-cd legacy/python
-python -m pip install -r requirements.txt
-python run.py
-```
-
-### Tests
-
-```powershell
-cd web
+python -m pip install -r oracle/requirements.txt
 python tests/make_fixtures.py     # erzeugt Fixtures aus data/fide.db (nur lesend)
-npm run test                      # Parität gegen die Python-Ergebnisse
+npm test                          # Parität gegen die Python-Ergebnisse
 ```
 
-Die Fixtures enthalten echte Partien und sind deshalb **nicht** im Repository.
-`make_fixtures.py` liest ausschließlich die lokale `data/fide.db` und importiert die
-Rechenkerne aus `legacy/python/services/`.
+`npm test` vergleicht 21.372 Werte der Browser-Portierung mit den Ergebnissen der
+Python-Rechenkerne aus `oracle/`. Die Fixtures enthalten echte Partien und sind deshalb
+**nicht** im Repository; `make_fixtures.py` liest ausschließlich die lokale
+`data/fide.db`.
+
+Die frühere FastAPI-App (Oberfläche, Login, `/setup`) ist nicht mehr enthalten. Sie
+bleibt über den Git-Tag `python-app-v1` abrufbar.
 
 ## Grenzen
 
@@ -151,8 +155,9 @@ Rechenkerne aus `legacy/python/services/`.
   keine Turnierhomogenität, keine Inaktivitätsregeln.
 - Offsets und Startwert sind Annahmen, keine Messung. Ein echtes OTB-Rating lässt sich
   als Anker hinterlegen.
-- „Matt in N“ hängt von Suchtiefe und Zeit ab; tiefere Analysen können Grenzfälle
-  verschieben. Der Cache wird dabei nicht automatisch überschrieben.
+- „Matt in N“ hängt von Suchtiefe, Zeit und **Engine-Build** ab; tiefere Analysen oder
+  eine andere Engine können Grenzfälle verschieben. Der Cache wird dabei nicht
+  automatisch überschrieben.
 - „FIDE“ und das FIDE-Logo sind Marken der Fédération Internationale des Échecs. Diese
   App steht in keiner Verbindung zur FIDE und ist von ihr weder geprüft noch anerkannt.
   „Lichess“ und „Chess.com“ sind Marken ihrer jeweiligen Inhaber.
@@ -173,3 +178,4 @@ die Weitergabe muss ebenfalls unter GPL-3.0 stehen. Es gibt keine Gewährleistun
 Die ausgelieferte App enthält zwei GPL-3.0-Bestandteile, die diese Lizenzwahl
 erzwingen: **chessground** (Brett-Anzeige im Training) und **Stockfish**
 (WASM-Engine). chess.js steht unter BSD-2-Clause, sql.js und Chart.js unter MIT.
+Wer eine eigene Engine lädt, nutzt dafür deren Lizenzbedingungen.

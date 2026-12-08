@@ -824,12 +824,32 @@ $("#g-pgn").addEventListener("click", async () => {
 });
 
 /* ---------- Engine ---------- */
+function renderCustomEngine(custom) {
+  const el = $("#engine-custom-status");
+  if (!el) return;
+  if (custom && custom.meta) {
+    const kind = custom.meta.kind === "single" ? "Einzeldatei" : "JS + WASM";
+    el.textContent = "Gespeichert: " + custom.meta.name + " · " + kind + " · " +
+      fmtBytes(custom.meta.js_size + custom.meta.wasm_size) +
+      (custom.source === "custom" ? " · aktiv" : " · derzeit nicht aktiv");
+  } else {
+    el.textContent = "Noch keine eigene Engine gespeichert.";
+  }
+}
+
 async function loadEngine() {
   const s = await api("/api/settings");
   $("#engine-depth").value = s.engine_depth;
   $("#engine-seconds").value = s.engine_seconds;
   $("#engine-hash").value = s.engine_hash;
   $("#engine-threads").value = s.engine_threads;
+  try {
+    const custom = await api("/api/engine/custom");
+    $("#engine-source").value = custom.source === "custom" ? "custom" : "builtin";
+    renderCustomEngine(custom);
+  } catch (e) {
+    console.error(e);
+  }
   pollEngineStatus();
 }
 
@@ -849,6 +869,77 @@ $("#btn-test").addEventListener("click", async () => {
   $("#engine-test-result").textContent = r.ok
     ? "Engine erkannt: " + r.name
     : "Fehler: " + r.error;
+});
+
+$("#engine-source").addEventListener("change", async () => {
+  const source = $("#engine-source").value;
+  const r = await api("/api/engine/source", { method: "POST", body: { source } });
+  if (!r.ok) {
+    $("#engine-custom-status").textContent = r.error || "Wechsel nicht möglich.";
+    $("#engine-source").value = "builtin";
+    return;
+  }
+  const custom = await api("/api/engine/custom");
+  renderCustomEngine(custom);
+  $("#engine-test-result").textContent = "Teste Engine …";
+  const t = await api("/api/engine/test");
+  $("#engine-test-result").textContent = t.ok
+    ? "Aktive Engine: " + t.name
+    : "Engine antwortet nicht: " + t.error;
+});
+
+$("#btn-engine-upload").addEventListener("click", async () => {
+  const jsFile = $("#engine-js-file").files[0];
+  const wasmFile = $("#engine-wasm-file").files[0];
+  const single = $("#engine-single-file").checked;
+  const st = $("#engine-custom-status");
+  if (!jsFile) {
+    st.textContent = "Bitte zuerst die Engine-JS-Datei auswählen.";
+    return;
+  }
+  if (!single && !wasmFile) {
+    st.textContent = "Bitte die WASM-Datei auswählen – oder „WASM ist in der .js enthalten“ anhaken.";
+    return;
+  }
+  st.textContent = "Lese Dateien …";
+  try {
+    const js = await db.readFileBytes(jsFile);
+    const wasm = single ? null : await db.readFileBytes(wasmFile);
+    st.textContent = "Speichere " + fmtBytes(js.byteLength + (wasm ? wasm.byteLength : 0)) +
+      " im Browser und teste die Engine …";
+    const r = await api("/api/engine/custom", {
+      method: "POST",
+      body: { js, wasm, name: jsFile.name, kind: single ? "single" : "pair" },
+    });
+    if (!r.ok) {
+      st.textContent = "Fehler: " + (r.error || "unbekannt");
+      return;
+    }
+    $("#engine-source").value = "custom";
+    const custom = await api("/api/engine/custom");
+    renderCustomEngine(custom);
+    st.textContent += r.test && r.test.ok
+      ? "  ✔ Engine läuft: " + r.test.name
+      : "  ✖ Engine antwortet nicht: " + ((r.test && r.test.error) || "unbekannt") +
+        " – die Dateien bleiben gespeichert, du kannst es mit einem anderen Build erneut versuchen.";
+  } catch (e) {
+    console.error(e);
+    st.textContent = "Fehler: " + e;
+  }
+});
+
+$("#btn-engine-remove").addEventListener("click", async () => {
+  const st = $("#engine-custom-status");
+  if (!confirm("Eigene Engine-Dateien aus dem Browser löschen und wieder die mitgelieferte Engine nutzen?")) {
+    return;
+  }
+  await api("/api/engine/custom", { method: "DELETE" });
+  $("#engine-source").value = "builtin";
+  $("#engine-js-file").value = "";
+  $("#engine-wasm-file").value = "";
+  $("#engine-single-file").checked = false;
+  st.textContent = "Eigene Engine entfernt – es gilt wieder die mitgelieferte Engine.";
+  $("#engine-test-result").textContent = "";
 });
 
 $("#btn-quick").addEventListener("click", () => runAnalysis("quick"));

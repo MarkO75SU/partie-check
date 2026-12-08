@@ -1,13 +1,12 @@
-# Nicht Teil des Deployments: Die Python-Referenz ist nur das Orakel fuer die
-# Paritaetstests und wird nicht ausgeliefert. Ohne diese Zeile erkennt Vercel
-# ein zweites (FastAPI-)Projekt im Repository.
-legacy/
+# Das Oracle ist das Python-Orakel fuer die Paritaetstests - nur lokal,
+# kein Teil des Deployments.
+oracle/
 
 # Lokale Daten und Build-Reste
 data/
 **/__pycache__/
-web/node_modules/
-web/dist/
-web/public/engine/
-web/tests/fixtures/
+node_modules/
+dist/
+public/engine/
+tests/fixtures/
 .env

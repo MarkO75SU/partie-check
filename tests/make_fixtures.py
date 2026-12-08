@@ -1,23 +1,23 @@
 """Erzeugt Testdaten fuer den Paritaetstest der Browser-Portierung.
 
 Liest die echte Datenbank (nur lesend), waehlt eine Teilmenge Partien aus und
-schreibt Erwartungswerte der Python-Implementierung nach web/tests/fixtures/.
+schreibt Erwartungswerte der Python-Implementierung nach tests/fixtures/.
 
-Aufruf:  python web/tests/make_fixtures.py
+Aufruf:  python tests/make_fixtures.py
 """
 import json
 import os
 import random
 import sys
 
-BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-# Die Python-Referenz liegt unter legacy/python/ - sie ist das Orakel fuer die
-# Portierung und liest weiterhin data/fide.db im Wurzelverzeichnis.
-sys.path.insert(0, os.path.join(BASE, "legacy", "python"))
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Das Oracle (Rechenkerne der frueheren FastAPI-App) liegt im Wurzelverzeichnis
+# und liest data/fide.db.
+sys.path.insert(0, BASE)
 
-from services import (analyse, detectors, elo, paths, storage,  # noqa: E402
-                      wertung)
-from services import lichess_export  # noqa: E402
+from oracle import (analyse, detectors, elo, paths, storage,  # noqa: E402
+                    wertung)
+from oracle import lichess_export  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
 LIMIT_PER_SOURCE = 250
