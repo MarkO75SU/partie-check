@@ -3,11 +3,15 @@
 Liest die echte Datenbank (nur lesend), waehlt eine Teilmenge Partien aus und
 schreibt Erwartungswerte der Python-Implementierung nach tests/fixtures/.
 
+Die Partien werden dabei anonymisiert (Namen ersetzt, Einstellungen entschaerft),
+damit die Fixtures ins Repository duerfen und der Test in der CI laufen kann.
+
 Aufruf:  python tests/make_fixtures.py
 """
 import json
 import os
 import random
+import re
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -20,8 +24,8 @@ from oracle import (analyse, detectors, elo, paths, storage,  # noqa: E402
 from oracle import lichess_export  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixtures")
-LIMIT_PER_SOURCE = 250
-WITH_EVALS = 120
+LIMIT_PER_SOURCE = 120
+WITH_EVALS = 60
 
 
 def main():
@@ -52,6 +56,41 @@ def main():
             chosen.setdefault(g["id"], g)
 
     subset = sorted(chosen.values(), key=lambda g: (g.get("played_at") or 0, g["id"]))
+
+    # --- Anonymisieren: Namen raus, damit die Fixtures ins Repository duerfen ---
+    names = {}
+    def alias(name):
+        key = str(name or "").strip().lower()
+        if not key:
+            return "?"
+        if key not in names:
+            names[key] = "user" if key == username.lower() else "spieler%d" % (len(names) + 1)
+        return names[key]
+
+    def anonymize(g):
+        out = dict(g)
+        for field in ("white", "black"):
+            out[field] = alias(g.get(field))
+        pgn = g.get("pgn") or ""
+        for field in ("White", "Black"):
+            pgn = re.sub(r'\[' + field + r'\s+"[^"]*"\]',
+                         '[' + field + ' "' + alias(g.get(field.lower())) + '"]', pgn)
+        out["pgn"] = pgn
+        return out
+
+    subset = [anonymize(g) for g in subset]
+    username = "user"
+
+    # Einstellungen fuer den Test entschaerfen (kein Token, keine Studien, kein Pfad)
+    settings = dict(settings)
+    for key in ("username", "username_lichess", "username_chesscom"):
+        settings[key] = "user"
+    settings["lichess_token"] = ""
+    settings["lichess_studies"] = "[]"
+    settings["engine_path"] = ""
+    for key in ("current_lichess_rapid", "current_chesscom_rapid",
+                "anchor_lichess", "anchor_chesscom"):
+        settings[key] = ""
 
     def strip(g):
         return {k: g.get(k) for k in (

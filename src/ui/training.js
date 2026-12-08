@@ -2,6 +2,12 @@ import { Chessground } from "../vendor/chessground.esm.js";
 import { $, api, de, esc, fmtDur, cardLinks } from "./base.js";
 import { renderFindings } from "./findings.js";
 import { loadDashboard } from "./dashboard.js";
+
+/* Zustand der Matthew-Liste (beim Aufteilen der Datei verloren gegangen). */
+let mmItems = [];
+let mmShown = 0;
+const MM_PAGE = 24;
+
 async function loadTraining(deep) {
   const list = $("#training-list");
   list.innerHTML = '<p class="muted">Lade Befunde … (Partien werden nachgespielt)</p>';
