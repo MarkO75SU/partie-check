@@ -1209,7 +1209,9 @@ async function downloadBackup(statusEl) {
   const st = statusEl || $("#local-status");
   try {
     await db.flush();
-    const bytes = db.exportBytes();
+    const box = $("#backup-include-token");
+    const includeToken = box ? box.checked : true;
+    const bytes = db.exportBytes({ includeToken });
     const blob = new Blob([bytes], { type: "application/vnd.sqlite3" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1221,7 +1223,10 @@ async function downloadBackup(statusEl) {
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     db.setSetting("last_backup_at", String(Date.now()));
-    if (st) st.textContent = "Backup erstellt (" + fmtBytes(blob.size) + ").";
+    if (st) {
+      st.textContent = "Backup erstellt (" + fmtBytes(blob.size) + ")" +
+        (includeToken ? ", inklusive Lichess-Token." : ", ohne Lichess-Token.");
+    }
     const hint = $("#backup-hint");
     if (hint) hint.hidden = true;
   } catch (e) {

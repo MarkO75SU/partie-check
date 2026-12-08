@@ -413,9 +413,17 @@ export async function deleteCustomEngine() {
 
 /* ----------------------------------------------------- Import / Backup */
 
-export function exportBytes() {
+export function exportBytes({ includeToken = true } = {}) {
   if (!db) throw new Error("Datenbank nicht geoeffnet.");
-  return db.export();
+  if (includeToken) return db.export();
+  // Kopie ohne Lichess-Token: die Originaldatei bleibt unberuehrt.
+  const copy = new SQL.Database(db.export());
+  try {
+    copy.run("UPDATE settings SET value='' WHERE key='lichess_token'");
+    return copy.export();
+  } finally {
+    copy.close();
+  }
 }
 
 export async function importBytes(bytes) {

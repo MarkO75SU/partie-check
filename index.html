@@ -364,6 +364,10 @@
       <button class="btn btn-secondary" id="btn-db-reset">Alles löschen</button>
       <input type="file" id="db-file" accept=".db,.sqlite,.sqlite3" hidden>
     </div>
+    <div class="row" style="margin-top:-4px">
+      <label class="check"><input type="checkbox" id="backup-include-token" checked>
+        Lichess-Token mit ins Backup schreiben</label>
+    </div>
     <div id="local-status" class="muted small"></div>
 
     <details class="muted small" id="persist-help">
@@ -829,8 +833,10 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
 
       <details class="faq-item">
         <summary>Was ist im Backup enthalten – und was nicht?</summary>
-        <p>Enthalten: Partien, Engine-Cache, alle Einstellungen und der Lichess-Token. Nicht
-          enthalten: eine selbst geladene Engine (eigener Speicher) und der Browserzustand.</p>
+        <p>Enthalten: Partien, Engine-Cache, alle Einstellungen und – wenn der Haken gesetzt ist –
+          der Lichess-Token. Er steht im Klartext in der Datei, also wie ein Passwort behandeln.
+          Für Weitergabe oder Ablage in einer Cloud den Haken „Lichess-Token mit ins Backup
+          schreiben“ entfernen. Nicht enthalten: eine selbst geladene Engine.</p>
       </details>
 
       <details class="faq-item">
