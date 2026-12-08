@@ -3,11 +3,17 @@
 Unterstuetzte Syntax: ``KEY=WERT`` je Zeile, ``#`` als Kommentar, optional
 einfache oder doppelte Anfuehrungszeichen um den Wert. Bereits gesetzte
 Umgebungsvariablen haben Vorrang (die Datei ueberschreibt nichts).
+
+Die Python-Referenz liegt unter ``legacy/python/``; ``.env`` und ``data/``
+bleiben im Repository-Wurzelverzeichnis (drei Ebenen hoeher).
 """
 import os
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ENV_PATH = os.path.join(BASE_DIR, ".env")
+REPO_ROOT = os.path.abspath(
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "..")
+)
+BASE_DIR = REPO_ROOT
+ENV_PATH = os.path.join(REPO_ROOT, ".env")
 
 # Reihenfolge = Vorrang. FIDA_API_KEY ist der in diesem Projekt genutzte Name.
 LICHESS_TOKEN_VARS = ("FIDA_API_KEY", "FIDE_API_KEY", "LICHESS_TOKEN")

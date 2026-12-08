@@ -1,6 +1,6 @@
 /**
  * Plattform-Vergleich: Rating-Verlauf, Form und Trefferquote nach Gegnerstaerke.
- * Portierung von services/analyse.py - reine Auswertung, keine Simulation.
+ * Portierung von legacy/python/services/analyse.py - reine Auswertung, keine Simulation.
  *
  * Wichtig: Lichess liefert die Ratings VOR der Partie, Chess.com NACH der
  * Partie. Die Korrektur dafuer ist in `toPre` beschrieben.

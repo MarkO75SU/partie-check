@@ -1,6 +1,6 @@
 /**
  * Chess.com-Partien mit Auffaelligkeiten als Lichess-Studien exportieren.
- * Portierung von services/lichess_export.py - ohne Dateisystem, die PGNs
+ * Portierung von legacy/python/services/lichess_export.py - ohne Dateisystem, die PGNs
  * entstehen im Speicher und werden als Blob zum Download angeboten.
  *
  * Lichess-Limits: 64 Kapitel je Studie (63 Partien + leeres Startkapitel),

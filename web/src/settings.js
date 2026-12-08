@@ -1,4 +1,4 @@
-/** Einstellungen: gleiche Schluessel und Vorgaben wie services/storage.py. */
+/** Einstellungen: gleiche Schluessel und Vorgaben wie legacy/python/services/storage.py. */
 
 export const BOOL_KEYS = ["lichess_enabled", "chesscom_enabled", "combine_sources", "youth"];
 

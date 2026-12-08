@@ -1,5 +1,5 @@
 /**
- * Turnierleistung, FIDE-Erstwertung und DWZ - Portierung von services/wertung.py.
+ * Turnierleistung, FIDE-Erstwertung und DWZ - Portierung von legacy/python/services/wertung.py.
  *
  * DWZ: Wertungsordnung des DSB, gueltig ab 8. Juni 2026.
  * FIDE: Rating Regulations, gueltig ab 1. Maerz 2024 (Aenderung 1. Oktober 2025).

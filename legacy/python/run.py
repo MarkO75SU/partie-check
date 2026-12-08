@@ -31,7 +31,7 @@ try:
 
     PID_FILE = os.path.join(_paths.DATA_DIR, "server.pid")
 except Exception:  # pragma: no cover - Fallback, falls services nicht importierbar sind
-    PID_FILE = os.path.join(BASE_DIR, "data", "server.pid")
+    PID_FILE = os.path.join(BASE_DIR, "..", "..", "data", "server.pid")
 HOST = os.environ.get("FIDA_HOST") or "127.0.0.1"
 FIRST_PORT = 8000
 PORT_TRIES = 20

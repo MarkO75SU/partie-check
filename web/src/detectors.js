@@ -1,5 +1,5 @@
 /**
- * Skill-Detektoren - Portierung von services/detectors.py.
+ * Skill-Detektoren - Portierung von legacy/python/services/detectors.py.
  *
  * Pass 1 (ohne Engine): haengende Figuren, Matt-Technik (Endspiele K+X vs. K),
  * Eroeffnungs-Schwaechen, Zeitnot.

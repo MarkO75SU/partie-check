@@ -2,7 +2,8 @@
 
 Mit der Umgebungsvariablen ``FIDA_DATA_DIR`` laesst sich das komplette
 Datenverzeichnis umlenken (z. B. auf ein persistentes Volume bei Hosting).
-Ohne Angabe bleibt es beim Ordner ``data/`` neben der App.
+Ohne Angabe bleibt es beim Ordner ``data/`` im Repository-Wurzelverzeichnis
+(die Python-Referenz selbst liegt unter ``legacy/python/``).
 """
 import os
 
@@ -11,7 +12,7 @@ from . import env
 # .env laden, bevor die Pfade gelesen werden (setzt keine vorhandenen Variablen).
 env.load()
 
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_DIR = env.REPO_ROOT
 DATA_DIR = os.path.abspath(os.environ.get("FIDA_DATA_DIR") or os.path.join(BASE_DIR, "data"))
 
 # Bestehende Einzelnutzer-Datenbank = Konto des Betreibers.

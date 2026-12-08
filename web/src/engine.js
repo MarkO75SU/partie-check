@@ -1,5 +1,5 @@
 /**
- * Stockfish als Web-Worker (WASM) - Ersatz fuer services/engine.py.
+ * Stockfish als Web-Worker (WASM) - Ersatz fuer legacy/python/services/engine.py.
  *
  * Die Engine liegt als statische Datei unter /engine/stockfish.js (+ .wasm)
  * und laeuft im Browser. Analysierte Stellungen landen im lokalen Cache

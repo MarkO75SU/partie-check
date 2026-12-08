@@ -11,7 +11,9 @@ import random
 import sys
 
 BASE = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-sys.path.insert(0, BASE)
+# Die Python-Referenz liegt unter legacy/python/ - sie ist das Orakel fuer die
+# Portierung und liest weiterhin data/fide.db im Wurzelverzeichnis.
+sys.path.insert(0, os.path.join(BASE, "legacy", "python"))
 
 from services import (analyse, detectors, elo, paths, storage,  # noqa: E402
                       wertung)

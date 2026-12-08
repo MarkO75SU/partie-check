@@ -55,14 +55,24 @@ Beim ersten Start: Nutzernamen eintragen, Partien herunterladen – oder eine be
 
 ## Deployment auf Vercel
 
-Das Repository ist für das Root-Verzeichnis vorbereitet (`vercel.json`):
+Das Repository enthält **eine** Anwendung: die statische Browser-App unter `web/`.
+Die Python-Fassung unter `legacy/python/` wird nicht deployt und ist über
+`.vercelignore` vom Upload ausgeschlossen.
 
-- Build: `npm --prefix web install && npm --prefix web run build`
-- Output: `web/dist`
-- Keine Serverless Functions, keine Umgebungsvariablen nötig.
+`vercel.json` beschreibt genau einen Service:
 
-In Vercel einfach das Repo importieren; die Einstellungen aus `vercel.json` werden
-übernommen. Die Stockfish-WASM-Datei wird beim Build aus `node_modules` kopiert.
+- Service `web`, Wurzel `web`, Framework `vite`
+- öffentlich auf `/` (einzige Rewrite-Regel)
+- keine internen Services, deshalb **keine Bindings**
+- keine Serverless Functions, keine Umgebungsvariablen, keine Datenbank
+
+Beim Import in Vercel das Repository auswählen und die erkannte Konfiguration
+übernehmen – Root Directory `./`, da `vercel.json` den Service bereits festlegt.
+Die Stockfish-WASM-Datei wird beim Build aus `node_modules` nach `public/engine/`
+kopiert.
+
+Alternative ohne Services: im Import-Dialog **Root Directory** auf `web` setzen und
+das Preset **Vite** wählen; dann wird `vercel.json` nicht gebraucht.
 
 ## Lichess-Token (optional)
 
@@ -94,7 +104,7 @@ verlinkbar über `#methodik`). Kurz:
 ## Projektstruktur
 
 ```
-web/                 Browser-App (Vite, ES-Module)
+web/                 Browser-App (Vite, ES-Module) – das ausgelieferte Produkt
   src/db.js          SQLite/WASM + IndexedDB-Persistenz, Import/Export
   src/elo.js         FIDE-Simulation, Umrechnung Online → FIDE
   src/analyse.js     Plattform-Vergleich (Form, Trend, Buckets)
@@ -104,13 +114,24 @@ web/                 Browser-App (Vite, ES-Module)
   src/api.js         lokaler Router für alle /api-Aufrufe
   src/main.js        Oberfläche
   tests/             Paritätstests gegen die Python-Referenz
-services/            Python-Referenz (FastAPI-Version, Orakel für Parität)
+legacy/python/       Python-Referenz (FastAPI-Version, Orakel für Parität)
 data/                lokale Datenbanken – nicht im Repo
 ```
 
-Die Python-Version (`app.py`, `services/`) ist die Referenzimplementierung. Die
-Browser-Portierung wird gegen sie geprüft: `web/tests/parity.mjs` vergleicht Elo,
-Vergleich, Training, verpasste Matts und DWZ mit generierten Fixtures.
+Die Python-Version unter `legacy/python/` ist die Referenzimplementierung und wird
+**nicht** mehr ausgeliefert. Sie dient als unabhängiges Orakel: `web/tests/parity.mjs`
+vergleicht Elo, Vergleich, Training, verpasste Matts und DWZ mit Erwartungswerten, die
+aus der Python-Implementierung stammen. Sie liest weiterhin `data/fide.db` und `.env`
+im Repository-Wurzelverzeichnis.
+
+Vor dem Umbau war sie die laufende App (`python run.py`, Port 8000). Starten lässt sie
+sich weiterhin direkt aus ihrem Ordner:
+
+```powershell
+cd legacy/python
+python -m pip install -r requirements.txt
+python run.py
+```
 
 ### Tests
 
@@ -121,7 +142,8 @@ npm run test                      # Parität gegen die Python-Ergebnisse
 ```
 
 Die Fixtures enthalten echte Partien und sind deshalb **nicht** im Repository.
-`make_fixtures.py` liest ausschließlich die lokale `data/fide.db`.
+`make_fixtures.py` liest ausschließlich die lokale `data/fide.db` und importiert die
+Rechenkerne aus `legacy/python/services/`.
 
 ## Grenzen
 
