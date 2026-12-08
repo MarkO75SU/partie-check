@@ -377,7 +377,11 @@
     <h2 id="h-data">Daten &amp; Berechnung</h2>
     <div class="form">
       <div class="row">
-        <label>Lichess/Chess.com-Nutzername <input type="text" id="set-username" placeholder="z. B. dein Name auf beiden Plattformen" spellcheck="false"></label>
+        <label>Nutzername (beide Plattformen) <input type="text" id="set-username" placeholder="z. B. dein Name auf beiden Plattformen" spellcheck="false"></label>
+      </div>
+      <div class="row">
+        <label>Lichess-Name (falls abweichend) <input type="text" id="set-username-lichess" placeholder="leer = Name von oben" spellcheck="false"></label>
+        <label>Chess.com-Name (falls abweichend) <input type="text" id="set-username-chesscom" placeholder="leer = Name von oben" spellcheck="false"></label>
       </div>
       <div class="row">
         <label class="check"><input type="checkbox" id="set-lichess"> Lichess laden</label>
@@ -493,7 +497,9 @@
           geladen, Chess.com archivweise mit 600&nbsp;ms Pause zwischen den Archiven.</li>
         <li><b>Eigene Partien:</b> Eine Partie zählt nur, wenn dein Nutzername exakt (ohne
           Groß-/Kleinschreibung) als Weiß oder Schwarz im PGN steht. Daraus folgen Farbe,
-          eigenes Rating und Gegner-Rating.</li>
+          eigenes Rating und Gegner-Rating. Weichen die Namen auf Lichess und Chess.com ab,
+          lassen sich unter „Einstellungen“ getrennte Namen hinterlegen; ein leeres Feld
+          verwendet den gemeinsamen Namen.</li>
         <li><b>Zeitkontrolle:</b> Für Lichess gilt der Filter <code>lichess_tc</code>
           (Standard <code>600+0</code> = 10+0). Chess.com ist beim Download bereits auf Rapid gefiltert.</li>
         <li><b>Reihenfolge:</b> Alle Auswertungen sortieren nach <code>played_at</code>, bei Gleichstand

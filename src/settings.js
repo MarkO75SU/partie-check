@@ -5,6 +5,10 @@ export const BOOL_KEYS = ["lichess_enabled", "chesscom_enabled", "combine_source
 export const DEFAULTS = {
   // Kein Standard-Nutzername: ohne Eingabe wird nichts geladen.
   username: "",
+  // Optional getrennte Namen, falls sie auf den Plattformen abweichen.
+  // Leer = es gilt `username`.
+  username_lichess: "",
+  username_chesscom: "",
   lichess_enabled: "true",
   chesscom_enabled: "true",
   combine_sources: "false",

@@ -156,7 +156,11 @@ function stepHtml(done, title, text, actions) {
 function renderOnboarding(summary, settings) {
   const box = $("#onboarding");
   const steps = $("#onboarding-steps");
-  const hasName = Boolean(String(settings.username || "").trim());
+  const hasName = Boolean(
+    String(settings.username || "").trim() ||
+    String(settings.username_lichess || "").trim() ||
+    String(settings.username_chesscom || "").trim(),
+  );
   const hasGames = summary.total > 0;
   const hasToken = settings.lichess_token_set === "true";
 
@@ -1013,6 +1017,8 @@ async function pollEngineStatus() {
 async function loadSettings() {
   const s = await api("/api/settings");
   $("#set-username").value = s.username || "";
+  $("#set-username-lichess").value = s.username_lichess || "";
+  $("#set-username-chesscom").value = s.username_chesscom || "";
   $("#set-lichess").checked = s.lichess_enabled === "true";
   $("#set-chesscom").checked = s.chesscom_enabled === "true";
   $("#set-combine").checked = s.combine_sources === "true";
@@ -1039,6 +1045,8 @@ async function loadSettings() {
 $("#btn-save-settings").addEventListener("click", async () => {
   await api("/api/settings", { method: "POST", body: { settings: {
     username: $("#set-username").value.trim(),
+    username_lichess: $("#set-username-lichess").value.trim(),
+    username_chesscom: $("#set-username-chesscom").value.trim(),
     lichess_enabled: $("#set-lichess").checked,
     chesscom_enabled: $("#set-chesscom").checked,
     combine_sources: $("#set-combine").checked,

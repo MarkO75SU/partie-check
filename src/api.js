@@ -89,7 +89,17 @@ function cachedGames() {
 }
 
 function username() {
-  return String(db.getAllSettings().username || "").trim();
+  const s = db.getAllSettings();
+  const base = String(s.username || "").trim();
+  return String(s.username_lichess || "").trim() || base;
+}
+
+/** Ist ueberhaupt ein Name hinterlegt (fuer "needs_username"-Hinweise)? */
+function hasUsername() {
+  const s = db.getAllSettings();
+  return Boolean(String(s.username || "").trim() ||
+    String(s.username_lichess || "").trim() ||
+    String(s.username_chesscom || "").trim());
 }
 
 export function invalidateAll() {
@@ -351,7 +361,9 @@ export async function handle(path, opts = {}) {
   /* ---------------------------------------------------------- Training */
   if (route === "/api/training") {
     const name = username();
-    if (!name) return { findings: [], eval_count: db.evalCount(), needs_username: true };
+    if (!hasUsername()) {
+      return { findings: [], eval_count: db.evalCount(), needs_username: true };
+    }
     const games = cachedGames();
     const warm = url.searchParams.get("warm") !== "false";
     if (!warm && cache.pass1 === null) {
@@ -372,7 +384,7 @@ export async function handle(path, opts = {}) {
   }
   if (route === "/api/training/missed-mates") {
     const name = username();
-    if (!name) {
+    if (!hasUsername()) {
       return { total: 0, by_mate_in: {}, items: [],
         eval_count: db.evalCount(), needs_username: true };
     }
@@ -461,9 +473,9 @@ export async function handle(path, opts = {}) {
   /* ------------------------------------------------------------- Engine */
   if (route === "/api/engine/analyze" && method === "POST") {
     const name = username();
-    if (!name) {
+    if (!hasUsername()) {
       return { ok: false,
-        error: "Bitte zuerst unter Einstellungen deinen Lichess-/Chess.com-Nutzernamen eintragen." };
+        error: "Bitte zuerst unter Einstellungen deinen Lichess- bzw. Chess.com-Namen eintragen." };
     }
     const settings = db.getAllSettings();
     const games = filterGames(cachedGames(), settings);

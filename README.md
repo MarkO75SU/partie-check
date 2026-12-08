@@ -83,6 +83,9 @@ npm run preview      # http://localhost:4173
 Beim ersten Start: Nutzernamen eintragen, Partien herunterladen – oder eine bestehende
 `fide.db` über „Einstellungen → Datenbank importieren“ einlesen.
 
+Die Namen dürfen sich unterscheiden: „Nutzername“ gilt für beide Plattformen, daneben
+gibt es optionale Felder für Lichess und Chess.com. Leer heißt: gemeinsamer Name.
+
 ## Deployment auf Vercel
 
 Das Repository **ist** die App: Vite im Wurzelverzeichnis, statischer Build nach `dist/`.

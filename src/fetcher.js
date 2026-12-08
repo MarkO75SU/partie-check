@@ -254,22 +254,38 @@ export async function fetchChesscom(username, delay = 600, progressCb) {
   return stored;
 }
 
+/** Namen je Plattform: leerer eigener Name faellt auf den gemeinsamen zurueck. */
+export function namesFor(settings) {
+  const base = String(settings.username || "").trim();
+  const lichess = String(settings.username_lichess || "").trim() || base;
+  const chesscom = String(settings.username_chesscom || "").trim() || base;
+  return { base, lichess, chesscom };
+}
+
 /** Alle aktivierten Quellen laden. Wird im Hintergrund (Promise) ausgefuehrt. */
 export async function fetchAll() {
   const settings = db.getAllSettings();
-  const username = String(settings.username || "").trim();
-  if (!username) {
-    setError("Bitte zuerst unter Einstellungen deinen Lichess-/Chess.com-Nutzernamen eintragen.");
+  const names = namesFor(settings);
+  if (!names.lichess && !names.chesscom) {
+    setError("Bitte zuerst unter Einstellungen deinen Lichess- bzw. Chess.com-Namen eintragen.");
     return 0;
   }
   running = true;
   let total = 0;
   try {
     if (isTrue(settings.lichess_enabled)) {
-      total += await fetchLichess(username);
+      if (names.lichess) {
+        total += await fetchLichess(names.lichess);
+      } else {
+        setStatus("running", "Kein Lichess-Name hinterlegt - Lichess wird uebersprungen");
+      }
     }
     if (isTrue(settings.chesscom_enabled)) {
-      total += await fetchChesscom(username);
+      if (names.chesscom) {
+        total += await fetchChesscom(names.chesscom);
+      } else {
+        setStatus("running", "Kein Chess.com-Name hinterlegt - Chess.com wird uebersprungen");
+      }
     }
     await db.flush();
     setStatus("done", "Fertig: " + total + " neue Partien gespeichert");

@@ -101,9 +101,9 @@ if "%OPEN%"=="1" (
 )
 
 if /i "%MODE%"=="prod" (
-  call npm run preview -- --port %PORT% --strictPort
+  call "node_modules\.bin\vite.cmd" preview --port %PORT% --strictPort
 ) else (
-  call npm run dev -- --port %PORT% --strictPort
+  call "node_modules\.bin\vite.cmd" --port %PORT% --strictPort
 )
 
 echo.
