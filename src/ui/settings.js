@@ -194,6 +194,29 @@ async function downloadBackup(statusEl) {
 
 $("#btn-backup-hint").addEventListener("click", () => downloadBackup($("#backup-hint-status")));
 
+$("#btn-pgn-import").addEventListener("click", () => $("#pgn-file").click());
+$("#pgn-file").addEventListener("change", async (event) => {
+  const files = [...(event.target.files || [])];
+  if (!files.length) return;
+  const st = $("#local-status");
+  st.textContent = "Lese PGN …";
+  try {
+    let text = "";
+    for (const file of files) text += "\n" + (await file.text());
+    const r = await api("/api/local/import-pgn", { method: "POST", body: { text } });
+    st.textContent = r.ok
+      ? "PGN importiert: " + r.stored + " von " + r.total + " Partien gespeichert" +
+        (r.skipped ? " (" + r.skipped + " ohne eigenen Namen übersprungen)" : "") + "."
+      : "Fehler: " + r.error;
+    await loadLocalInfo();
+    loadDashboard();
+  } catch (err) {
+    st.textContent = "Fehler: " + err;
+  } finally {
+    event.target.value = "";
+  }
+});
+
 $("#btn-db-import").addEventListener("click", () => $("#db-file").click());
 $("#db-file").addEventListener("change", async (event) => {
   const file = event.target.files && event.target.files[0];

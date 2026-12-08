@@ -98,7 +98,8 @@ export function gameFromHeaders(headers, source, username, opts = {}) {
   return {
     id: source + ":" + gameId,
     source,
-    played_at: opts.endTime || parseUtc(headers.UTCDate, headers.UTCTime),
+    played_at: opts.endTime ||
+      parseUtc(headers.UTCDate || headers.Date, headers.UTCTime || "00:00:00"),
     white,
     black,
     white_elo: whiteElo,
@@ -225,9 +226,30 @@ export async function fetchLichess(username, progressCb) {
 
 export async function fetchChesscom(username, delay = 600, progressCb) {
   setStatus("running", "Lade Chess.com-Archive...", 0, 0, "chesscom");
-  const archives = (await get(CHESSCOM + "/player/" + encodeURIComponent(username) + "/games/archives"))
+  const allArchives = (await get(CHESSCOM + "/player/" + encodeURIComponent(username) + "/games/archives"))
     .archives || [];
-  setStatus("running", "Chess.com: " + archives.length + " Monats-Archive gefunden",
+
+  // Inkrementell: nur ab dem Monat der letzten gespeicherten Partie laden.
+  let archives = allArchives;
+  const lastPlayed = db.lastPlayedAt("chesscom");
+  if (lastPlayed) {
+    const ref = new Date(lastPlayed * 1000);
+    const minYear = ref.getUTCFullYear();
+    const minMonth = ref.getUTCMonth() + 1;
+    const filtered = allArchives.filter((url) => {
+      const m = /\/(\d{4})\/(\d{2})$/.exec(String(url));
+      if (!m) return true;
+      const year = Number(m[1]);
+      const month = Number(m[2]);
+      return year > minYear || (year === minYear && month >= minMonth);
+    });
+    if (filtered.length) archives = filtered;
+  }
+
+  setStatus("running", "Chess.com: " + archives.length + " Monats-Archive" +
+    (archives.length < allArchives.length
+      ? " (" + (allArchives.length - archives.length) + " ältere übersprungen)"
+      : " gefunden"),
     0, archives.length, "chesscom");
 
   let stored = 0;
@@ -278,6 +300,41 @@ export async function fetchChesscom(username, delay = 600, progressCb) {
 }
 
 /** Namen je Plattform: leerer eigener Name faellt auf den gemeinsamen zurueck. */
+/**
+ * PGN-Datei einlesen: jede Partie wird mit den vorhandenen Kopfzeilen
+ * uebernommen, die Farbe aus dem eigenen Namen abgeleitet.
+ * Liefert { total, stored, skipped }.
+ */
+export async function importPgnText(text, names) {
+  const known = new Set(
+    [names.base, names.lichess, names.chesscom].filter(Boolean).map((n) => n.toLowerCase())
+  );
+  if (!known.size) throw new Error("Bitte zuerst einen Nutzernamen eintragen.");
+
+  const batch = [];
+  let total = 0;
+  for (const chunk of splitPgnStream(text)) {
+    total += 1;
+    const headers = parseHeaders(chunk);
+    const white = String(headers.White || "").trim().toLowerCase();
+    const black = String(headers.Black || "").trim().toLowerCase();
+    const source = known.has(white) || known.has(black) ? "lichess" : "chesscom";
+    const name = known.has(white) ? headers.White : headers.Black;
+    if (!name) continue;
+    const game = gameFromHeaders(headers, source, name, {});
+    if (!game || game.color === null) continue;
+    game.pgn = chunk;
+    game.id = source + ":" + (headers.Site && /[A-Za-z0-9]{6,}/.test(headers.Site)
+      ? headers.Site.split("/").filter(Boolean).pop()
+      : "pgn-" + batch.length + "-" + (game.played_at || 0));
+    batch.push(game);
+  }
+  if (!batch.length) return { total, stored: 0, skipped: total };
+  db.upsertGames(batch);
+  await db.flush();
+  return { total, stored: batch.length, skipped: total - batch.length };
+}
+
 export function namesFor(settings) {
   const base = String(settings.username || "").trim();
   const lichess = String(settings.username_lichess || "").trim() || base;

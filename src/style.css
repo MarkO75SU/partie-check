@@ -344,13 +344,22 @@ tr.empty-row td { color: var(--muted); opacity: .55; }
 .export-list li { margin: 4px 0; }
 
 @media (max-width: 640px) {
-  .topbar { padding: 14px 16px; align-items: flex-start; }
+  .topbar { padding: 14px 16px; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
   .topbar h1 { font-size: 19px; }
   .sub { font-size: 12px; }
+  .topbar-right { width: 100%; justify-content: flex-start; }
+  .badge { padding: 8px 12px; text-align: left; }
+  .badge .big { font-size: 18px; display: inline-block; margin-right: 8px; }
   .notice { padding: 10px 16px; }
-  .tabs { padding: 0 12px; }
+  .notice button { min-height: 38px; padding: 8px 12px; }
+  #banner-local { min-height: 38px; }
+
+  /* Alle Tabs sichtbar: umbrechen statt seitlich wegscrollen */
+  .tabs { flex-wrap: wrap; padding: 6px 12px; gap: 4px 6px; overflow-x: visible; }
+  .tab { padding: 10px 12px; min-height: 40px; border-radius: 8px; }
+  .tab.active { background: rgba(79, 140, 255, .12); }
+
   main { padding: 18px 14px 50px; }
-  .badge { padding: 6px 10px; }
   .card-value { font-size: 24px; }
   .chart-wrap { height: 320px; }
 }
@@ -406,7 +415,8 @@ table.param td.num, table.param th.num { text-align: right; font-variant-numeric
 }
 .footer a { color: var(--accent); }
 @media (max-width: 640px) {
-  .footer { padding: 18px 16px 30px; flex-direction: column; gap: 8px; }
+  .footer { padding: 18px 16px 30px; flex-direction: column; gap: 2px; }
+  .footer a { padding: 9px 0; min-height: 38px; display: inline-flex; align-items: center; }
 }
 
 /* Seitenueberschrift in Methodik, FAQ und Rechtlichem: h2 statt h1,

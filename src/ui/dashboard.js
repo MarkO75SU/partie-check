@@ -3,12 +3,13 @@ import { renderFindings } from "./findings.js";
 import { goTo } from "./tabs.js";
 async function loadDashboard() {
   try {
-    const [est, summary, elo, cmp, settings] = await Promise.all([
+    const [est, summary, elo, cmp, settings, wertung] = await Promise.all([
       api("/api/estimate"),
       api("/api/games/summary"),
       api("/api/elo"),
       api("/api/vergleich?days=90"),
       api("/api/settings"),
+      api("/api/wertung"),
     ]);
 
     renderOnboarding(summary, settings);
@@ -63,6 +64,7 @@ async function loadDashboard() {
 
     renderPlatformSummary(cmp);
     renderEstimateDetail(est);
+    renderDwz(wertung);
 
     if (summary.total === 0) {
       $("#dash-training").innerHTML = '<p class="muted">Noch keine Partien gespeichert. Trage unter ' +
@@ -182,6 +184,43 @@ async function renderBackupHint(summary, settings) {
     : "Das letzte Backup ist " + days + " Tage alt. Der Browser hat den Speicher nicht als " +
       "dauerhaft zugesagt – die Partien können verloren gehen.";
   box.hidden = false;
+}
+
+function renderDwz(w) {
+  const box = $("#dwz-detail");
+  if (!box) return;
+  if (!w || !w.games) {
+    box.innerHTML = '<p class="muted small">Noch keine Partien mit Gegner-Rating.</p>';
+    return;
+  }
+  const row = (label, value, hint) =>
+    '<div class="est-box"><h3>' + label + '</h3><div class="val">' + value + '</div>' +
+    '<div class="method">' + hint + '</div></div>';
+
+  const num = (v) => (v === null || v === undefined ? "–" : de(Math.round(v)));
+  let html = "";
+
+  const dwz = w.dwz_first;
+  html += row("DWZ (Erstwertung)",
+    dwz && dwz.status === "ok" ? de(dwz.erst_dwz) : "–",
+    dwz && dwz.status === "ok"
+      ? "Leistung " + de(dwz.leistung) + " · Untergrenze 1100"
+      : (dwz && (dwz.grund || dwz.status)) || "noch nicht berechenbar");
+
+  html += row("DWZ-Leistung", num(w.dwz_performance),
+    "Turnierleistung nach DSB-Formel aus " + w.games + " Partien");
+
+  html += row("FIDE-Turnierleistung", num(w.fide_performance),
+    "Gegnerschnitt plus dp");
+
+  const fide = w.fide_initial;
+  html += row("FIDE-Erstwertung",
+    fide && fide.initial !== undefined ? de(fide.initial) : "–",
+    fide && fide.initial !== undefined
+      ? (fide.published ? "veröffentlichungsfähig" : fide.status)
+      : (fide && (fide.status + (fide.need ? " (" + fide.need + " fehlen)" : ""))) || "noch nicht berechenbar");
+
+  box.innerHTML = html;
 }
 
 function renderPlatformSummary(cmp) {

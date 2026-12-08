@@ -214,7 +214,7 @@ stille Portierungsfehler sichtbar. Python wird **nicht** deployt.
 | `base.js` | `$`, `esc`, `api()`, `de`, `fmtDur`, `fmtBytes`, Partie-Links (`partieLink`, `cardLinks`), Klick-Handler für Lichess-PGN. |
 | `tabs.js` | Tab-Wechsel mit Lader-Registrierung (`onTab`), `activateTab`, `resolveHash` (inkl. `#impressum`/`#datenschutz`/`#credits`), `goTo`. |
 | `findings.js` | Befundkarten rendern, inkl. Mini-Brettern. Die Bretter stehen immer aus Sicht des Spielers (Orientierung aus der Partiefarbe, von `api.js` als `examples[].color` ergänzt). |
-| `dashboard.js` | Karten, Plattform-Übersicht, FIDE-Schätzung, Onboarding, Backup-Erinnerung. |
+| `dashboard.js` | Karten, Plattform-Übersicht, FIDE-Schätzung, DWZ/Turnierleistung (`#dwz-detail`), Onboarding, Backup-Erinnerung. |
 | `compare.js` | Elo-Verlauf und Plattform-Vergleich inkl. Chart.js. |
 | `training.js` | Befunde mit Fortschritt, verpasste Matts (Karten mit Brett, Zugangaben und Links), Engine-Tab, Analyse-Steuerung. Bretter sind auf die eigene Farbe gedreht. |
 | `games.js` | Partientabelle, Filter, Pagination, Eröffnung als Lichess-Link, PGN-Export. |
@@ -403,6 +403,9 @@ DWZ: Ri aus Σ E(Ri, Gegner) = Punkte (80 Halbierungsschritte)
      R_neu = max(1100, round(R + K·(W − We)))
 ```
 
+Diese Werte stehen im Dashboard unter „DWZ und Turnierleistung“ (Erstwertung, DWZ-Leistung,
+FIDE-Turnierleistung, FIDE-Erstwertung).
+
 DWZ-K-Faktor: K0 sinkt mit der Zahl gewerteter Partien (60, 60, 48 … 32), dazu
 `a = (2000−DWZ)/30` bzw. `4,0`, `b = (DWZ+800)/2400`, `K = min(80, round(K0·b + a, 1))`.
 
@@ -507,6 +510,9 @@ Uhr-Kommentare entfernt). Ist die URL zu lang, wird das PGN in die Zwischenablag
 
 - **Backup:** `db.export()` → Blob → Download `partie-check-YYYY-MM-DD.db`. Auf Wunsch ohne
   Lichess-Token (Kopie, Original unberührt). Setzt `last_backup_at`.
+- **PGN-Import:** Datei(en) auswählen, `splitPgnStream` zerlegt den Text, `gameFromHeaders`
+  baut je Partie einen Datensatz, die Farbe kommt aus dem eigenen Namen. Gespeichert wird per
+  `upsertGames`; Partien ohne eigenen Namen werden übersprungen.
 - **Import:** Datei lesen, `new SQL.Database(bytes)`, Tabellen prüfen (`games`, `settings`),
   alte Datenbank schließen, neue übernehmen, speichern.
 - **Zurücksetzen:** neue leere Datenbank, Schema anlegen, speichern.
@@ -533,6 +539,7 @@ Uhr-Kommentare entfernt). Ist die URL zu lang, wird das PGN in die Zwischenablag
 | `/api/stats` | GET | Sieg/Remis/Niederlage |
 | `/api/elo` | GET | Simulation (je Quelle / kombiniert) |
 | `/api/estimate` | GET | Online → FIDE mit Band |
+| `/api/wertung` | GET | Turnierleistung, FIDE-Erstwertung, DWZ |
 | `/api/vergleich` | GET | Plattform-Vergleich |
 | `/api/training` | GET | Befunde (`deep`, `warm`) |
 | `/api/training/status` | GET | Nachspiel-Fortschritt |
@@ -549,6 +556,7 @@ Uhr-Kommentare entfernt). Ist die URL zu lang, wird das PGN in die Zwischenablag
 | `/api/engine/detect` | GET | Platzhalter |
 | `/api/settings` | GET/POST | Einstellungen (Token maskiert) |
 | `/api/lichess/token/test` | POST | Token prüfen |
+| `/api/local/import-pgn` | POST | PGN-Datei(en) übernehmen |
 | `/api/local/info` | GET | Speicher, Zähler, Persistenz |
 | `/api/local/reset` | POST | alles löschen |
 

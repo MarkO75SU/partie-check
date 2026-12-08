@@ -111,6 +111,11 @@
       <p class="muted small">Das FIDE-Elo ist eine <b>Simulation</b> aus deinen Online-Partien – keine offizielle Wertung.
         Der eigentliche Nutzen der App liegt in der Auswertung über beide Plattformen.</p>
       <div id="estimate-detail" class="estimate-detail"></div>
+      <h2 style="margin-top:28px">DWZ und Turnierleistung</h2>
+      <p class="muted small">Aus denselben Partien nach der DWZ-Wertungsordnung des DSB
+        gerechnet. Auch das ist eine Schätzung – ohne Turnierhomogenität und ohne Meldung
+        an den Verband.</p>
+      <div id="dwz-detail" class="estimate-detail"></div>
     </div>
 
     <div class="section">
@@ -197,7 +202,7 @@
       </label>
     </div>
     <div class="cards" id="cmp-cards"></div>
-    <div class="chart-wrap"><canvas id="cmp-chart"></canvas></div>
+    <div class="chart-wrap"><canvas id="cmp-chart" role="img" aria-label="Rating-Verlauf und gleitender Schnitt der gewählten Plattform"></canvas></div>
     <div class="chart-note" id="cmp-note"></div>
     <div class="section">
       <h2>Trefferquote nach Gegnerstärke</h2>
@@ -302,7 +307,7 @@
     <p class="muted small">Simulation nach FIDE-K-Formel (K=40/20/10, 400-Punkte-Kappung) – eine
       Schätzung, keine offizielle Wertung. Die Plattform-Ratings selbst sind nicht direkt
       vergleichbar; deshalb steht der Plattform-Vergleich vorn.</p>
-    <div class="chart-wrap"><canvas id="elo-chart"></canvas></div>
+    <div class="chart-wrap"><canvas id="elo-chart" role="img" aria-label="Rating-Verlauf über die Zeit"></canvas></div>
     <div class="chart-note" id="elo-note"></div>
   </section>
 
@@ -385,9 +390,11 @@
     <div class="row">
       <button class="btn" id="btn-db-export">Backup herunterladen (.db)</button>
       <button class="btn btn-secondary" id="btn-db-import">Datenbank importieren</button>
+      <button class="btn btn-secondary" id="btn-pgn-import">PGN-Datei importieren</button>
       <button class="btn btn-secondary" id="btn-persist">Speicher dauerhaft anfordern</button>
       <button class="btn btn-secondary" id="btn-db-reset">Alles löschen</button>
       <input type="file" id="db-file" accept=".db,.sqlite,.sqlite3" hidden>
+      <input type="file" id="pgn-file" accept=".pgn,.txt" hidden multiple>
     </div>
     <div class="row" style="margin-top:-4px">
       <label class="check"><input type="checkbox" id="backup-include-token" checked>

@@ -6,9 +6,12 @@
  * Netzwerkzugriffe gehen nur an Lichess/Chess.com (CORS) bzw. an die lokale
  * Stockfish-WASM.
  */
-import { compare } from "./analyse.js";
+import { compare, userScore } from "./analyse.js";
 import { clearReplayCache, missedMates, replayCached, runPass1, runPass2, warmReplay } from "./detectors.js";
 import { estimate, filterGames, simulate } from "./elo.js";
+import {
+  Game, dwzFirst, dwzPerformance, fideInitial, fidePerformance,
+} from "./wertung.js";
 import { engine, collectFens } from "./engine.js";
 import * as exportMod from "./export.js";
 import * as fetcher from "./fetcher.js";
@@ -455,6 +458,27 @@ export async function handle(path, opts = {}) {
       : null;
     return { per_source: per, combined };
   }
+  if (route === "/api/wertung") {
+    const settings = db.getAllSettings();
+    const games = filterGames(cachedGames(), settings);
+    const rows = [];
+    for (const g of games) {
+      const score = userScore(g);
+      const opp = Number(g.opp_elo);
+      if (score === null || !opp) continue;
+      rows.push(new Game(opp, score));
+    }
+    const safe = (fn) => {
+      try { return fn(rows); } catch (_) { return null; }
+    };
+    return {
+      games: rows.length,
+      fide_performance: safe(fidePerformance),
+      fide_initial: safe(fideInitial),
+      dwz_performance: safe(dwzPerformance),
+      dwz_first: safe(dwzFirst),
+    };
+  }
   if (route === "/api/estimate") {
     return estimate(db.getAllSettings());
   }
@@ -710,6 +734,13 @@ export async function handle(path, opts = {}) {
   }
 
   /* -------------------------------------------------------- Lokale Daten */
+  if (route === "/api/local/import-pgn" && method === "POST") {
+    const text = String(body.text || "");
+    if (!text.trim()) return { ok: false, error: "Die Datei ist leer." };
+    const result = await fetcher.importPgnText(text, fetcher.namesFor(db.getAllSettings()));
+    invalidateAll();
+    return { ok: true, ...result, info: db.dbInfo() };
+  }
   if (route === "/api/local/info") {
     const info = db.dbInfo();
     const estimate = await db.storageEstimate();
