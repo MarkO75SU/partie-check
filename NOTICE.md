@@ -9,7 +9,7 @@ mitliefern und die App ebenfalls unter GPL-3.0 stellen.
 
 ## Eigener Code
 
-Copyright (C) 2026 Markus Otte
+Copyright (C) 2026 Markus Otterbein
 
 ## Mitgelieferte Bibliotheken
 

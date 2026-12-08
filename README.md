@@ -50,6 +50,9 @@ Jeder Browser hat seinen eigenen Speicher: Deine Partien sind nur in deinem Prof
 nicht auf dem Server und nicht bei anderen Besuchern. Beim Import einer `.db` oder beim
 Hochladen einer Engine-Datei wird die Datei lokal gelesen – kein Upload.
 
+Impressum, Datenschutzerklärung (inkl. Hosting bei Vercel) und die Credits der
+verwendeten Komponenten stehen in der App unter „Rechtliches & Credits“ (`#legal`).
+
 ## Schnellstart
 
 ```powershell
@@ -178,7 +181,7 @@ bleibt über den Git-Tag `python-app-v1` abrufbar.
 
 ## Lizenz
 
-Copyright (C) 2026 Markus Otte.
+Copyright (C) 2026 Markus Otterbein.
 
 Partie-Check ist freie Software unter der **GNU General Public License, Version 3**
 (`GPL-3.0-only`). Der vollständige Lizenztext liegt in [`LICENSE`](LICENSE);
