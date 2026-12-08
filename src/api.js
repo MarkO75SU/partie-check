@@ -397,8 +397,13 @@ export async function handle(path, opts = {}) {
     if (!game) return { ok: false, error: "Partie nicht gefunden." };
     const pgn = String(game.pgn || "");
     if (!pgn) return { ok: false, error: "Für diese Partie ist kein PGN gespeichert." };
-    // Kopfzeilen weg: kuerzere URL, Lichess braucht nur die Zuege.
-    const moves = pgn.replace(/\[[^\]]*\]\s*/g, "").trim().replace(/\s+/g, " ");
+    // Kopfzeilen und Uhr-Kommentare weg: kuerzere URL, Lichess braucht nur die Zuege.
+    const moves = pgn
+      .replace(/\[[^\]]*\]\s*/g, "")
+      .replace(/\{[^}]*\}/g, "")
+      .replace(/[0-9]+\.(\.\.)?\s*/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
     const url = "https://lichess.org/analysis/pgn/" + encodeURIComponent(moves);
     return { ok: true, url, url_ok: url.length <= 8000, pgn: moves,
       source: game.source, game_id: game.id };

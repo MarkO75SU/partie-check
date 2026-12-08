@@ -20,15 +20,30 @@ document.querySelectorAll(".tab").forEach((b) => {
   });
 });
 
-function activateTab(name) {
+const HASH_ALIASES = {
+  impressum: "legal",
+  datenschutz: "legal",
+  credits: "legal",
+};
+
+function activateTab(name, scrollTo = null) {
   document.querySelectorAll(".tab").forEach((x) => {
     x.classList.toggle("active", x.dataset.tab === name);
   });
   document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active"));
   const panel = $("#tab-" + name);
   if (panel) panel.classList.add("active");
-  if (location.hash !== "#" + name) {
-    history.replaceState(null, "", "#" + name);
+  const hash = "#" + (scrollTo || name);
+  if (location.hash !== hash) {
+    history.replaceState(null, "", hash);
+  }
+  if (scrollTo) {
+    const target = document.getElementById(scrollTo);
+    if (target) {
+      setTimeout(() => target.scrollIntoView({ behavior: "smooth", block: "start" }), 80);
+    }
+  } else {
+    window.scrollTo({ top: 0 });
   }
   if (name === "dashboard") loadDashboard();
   if (name === "elo") loadElo();
@@ -494,11 +509,14 @@ async function loadTraining(deep) {
 // lokal und ist trotzdem auf Lichess nachspielbar.
 function partieLink(url, label = "Partie") {
   if (!url) return "";
-  if (String(url).includes("chess.com/game/")) {
-    return '<a href="#" class="lichess-open" data-url="' + esc(url) + '">' +
-      label + " (Lichess)</a>";
+  const target = String(url);
+  if (target.includes("chess.com/game/")) {
+    // Chess.com-Partie: Original-Link plus Lichess-Analysebrett aus dem PGN.
+    return '<a href="' + esc(target) + '" target="_blank" rel="noopener">' +
+      label + " (Chess.com)</a> · " +
+      '<a href="#" class="lichess-open" data-url="' + esc(target) + '">Lichess (PGN)</a>';
   }
-  return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>";
+  return '<a href="' + esc(target) + '" target="_blank" rel="noopener">' + label + "</a>";
 }
 
 document.addEventListener("click", async (event) => {
@@ -1409,14 +1427,31 @@ async function init() {
     await db.requestPersistence();
   } catch (_) { /* optional */ }
 
+  const resolveHash = () => {
+    const raw = location.hash.replace("#", "");
+    if (!raw) return null;
+    if (HASH_ALIASES[raw]) return { name: HASH_ALIASES[raw], scrollTo: raw };
+    if (document.getElementById("tab-" + raw)) return { name: raw, scrollTo: null };
+    return null;
+  };
+
   window.addEventListener("hashchange", () => {
-    const name = location.hash.replace("#", "");
-    if (name && document.getElementById("tab-" + name)) activateTab(name);
+    const target = resolveHash();
+    if (!target) return;
+    // Bei einem Unterabschnitt (z. B. #datenschutz) nur scrollen, wenn der Tab
+    // schon offen ist - sonst wuerde activateTab doppelt laden.
+    const panel = document.getElementById("tab-" + target.name);
+    if (target.scrollTo && panel && panel.classList.contains("active")) {
+      const el = document.getElementById(target.scrollTo);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    activateTab(target.name, target.scrollTo);
   });
 
-  const start = location.hash.replace("#", "");
-  if (start && document.getElementById("tab-" + start)) {
-    activateTab(start);
+  const start = resolveHash();
+  if (start) {
+    activateTab(start.name, start.scrollTo);
   } else {
     loadDashboard();
   }
