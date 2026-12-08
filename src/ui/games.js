@@ -86,7 +86,14 @@ function renderGames() {
       ? new Date(g.played_at * 1000).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" })
       : "–";
     const source = g.source === "lichess" ? "Lichess" : "Chess.com";
-    const opening = [g.eco, g.opening].filter(Boolean).join(" · ") || "–";
+    const openingName = String(g.opening || "").trim();
+    const openingLabel = [g.eco, openingName].filter(Boolean).join(" · ") || "–";
+    const opening = openingName
+      ? '<a href="https://lichess.org/opening/' +
+        encodeURIComponent(openingName.replace(/\s+/g, "_")) +
+        '" target="_blank" rel="noopener" title="Eröffnung auf Lichess">' +
+        esc(openingLabel) + "</a>"
+      : esc(openingLabel);
     const color = g.color === "white" ? "weiß" : "schwarz";
     const elo = g.user_elo !== null && g.user_elo !== undefined ? g.user_elo : "–";
     const oppElo = g.opp_elo !== null && g.opp_elo !== undefined ? g.opp_elo : "–";
@@ -97,7 +104,7 @@ function renderGames() {
         oppElo + " gegen " + elo + " · " + esc(g.time_control || "?") + "</div></td>" +
       "<td>" + color + "</td>" +
       "<td>" + resultLabel(g) + "</td>" +
-      '<td class="subline">' + esc(opening) + "</td>" +
+      '<td class="subline">' + opening + "</td>" +
       "<td>" + flagHtml(g.flags) + "</td>" +
       '<td>' + partieLink(g.link) + "</td>" +
       "</tr>";
