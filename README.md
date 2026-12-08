@@ -176,8 +176,8 @@ Python-Rechenkerne aus `oracle/`. Die Fixtures enthalten echte Partien und sind 
 **nicht** im Repository; `make_fixtures.py` liest ausschließlich die lokale
 `data/fide.db`.
 
-Die frühere FastAPI-App (Oberfläche, Login, `/setup`) ist nicht mehr enthalten. Sie
-bleibt über den Git-Tag `python-app-v1` abrufbar.
+Die frühere FastAPI-App (Oberfläche, Login, `/setup`) ist nicht mehr enthalten und
+steht ausschließlich in der Git-Historie (Commit `698fb1a`).
 
 ## Grenzen
 

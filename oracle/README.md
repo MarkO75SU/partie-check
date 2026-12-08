@@ -26,10 +26,10 @@ Repository-Wurzelverzeichnis. `FIDA_DATA_DIR` lenkt das Datenverzeichnis um
 ## Die alte App
 
 Die FastAPI-Version mit Oberfläche, Login und `/setup` ist nicht mehr enthalten.
-Sie bleibt über den Git-Tag `python-app-v1` vollständig abrufbar:
+Sie steht nur noch in der Git-Historie (Commit `698fb1a`):
 
 ```powershell
-git show python-app-v1:app.py
+git show 698fb1a:app.py
 ```
 
 ## Regel bei Formeländerungen
