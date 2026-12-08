@@ -7,7 +7,7 @@
  * Stockfish-WASM.
  */
 import { compare } from "./analyse.js";
-import { clearReplayCache, engineHits, missedMates, replayCached, runPass1, runPass2, sanToUci, warmReplay } from "./detectors.js";
+import { clearReplayCache, missedMates, replayCached, runPass1, runPass2, warmReplay } from "./detectors.js";
 import { estimate, filterGames, simulate } from "./elo.js";
 import { engine, collectFens } from "./engine.js";
 import * as exportMod from "./export.js";
@@ -483,40 +483,6 @@ export async function handle(path, opts = {}) {
     return { total: items.length, by_mate_in: byIn, items,
       eval_count: db.evalCount() };
   }
-  if (route === "/api/training/exercises") {
-    if (!hasUsername()) return { items: [], needs_username: true };
-    const settings = db.getAllSettings();
-    const games = filterGames(cachedGames(), settings);
-    await ensureReplay(games);
-    const evals = db.loadAllEvals();
-    const { missed, squandered } = engineHits(games, username(), evals);
-    const seen = new Set();
-    const items = [];
-    for (const m of missed) {
-      const uci = sanToUci(m.fen, m.san);
-      if (!uci || seen.has(m.fen)) continue;
-      seen.add(m.fen);
-      items.push({
-        fen: m.fen, uci, kind: "mate",
-        label: "Matt in " + m.mate_in,
-        played: m.played_san || "",
-        link: m.link,
-      });
-    }
-    for (const s of squandered) {
-      const e = evals.get(s.fen);
-      if (!e || !e.best_uci || seen.has(s.fen)) continue;
-      seen.add(s.fen);
-      items.push({
-        fen: s.fen, uci: e.best_uci, kind: "win",
-        label: "Gewinnstellung halten",
-        played: "",
-        link: s.link,
-      });
-    }
-    return { items: items.slice(0, 80), total: items.length, eval_count: evals.size };
-  }
-
   /* ------------------------------------------------------ Lichess-Export */
   if (route === "/api/export/lichess" && method === "GET") {
     const settings = db.getAllSettings();

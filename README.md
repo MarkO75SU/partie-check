@@ -19,8 +19,8 @@ Upload deiner Partien.
 - **Lichess-Studien**: auffällige Chess.com-Partien als PGN-Batches oder – mit Token –
   direkt als Studien anlegen, inklusive „leere Kapitel entfernen“. Bereits angelegte
   Studien werden erkannt und nicht doppelt erstellt.
-- **Übungen**: die auffälligen Stellungen lassen sich am Brett nachspielen; die App prüft
-  gegen den Engine-Bestzug.
+- **Üben auf Lichess**: die auffälligen Stellungen werden als PGN-Batch oder – mit Token –
+  direkt als Lichess-Studie angelegt. Gespielt und geübt wird auf Lichess, nicht in der App.
 - **Eigene Engine**: statt der mitgelieferten Stockfish-Version lässt sich ein anderer
   WASM-Build laden (siehe unten).
 
