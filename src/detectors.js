@@ -285,18 +285,21 @@ export function weakOpenings(games) {
   return weak;
 }
 
-export function runPass1(games, username, settings = {}) {
+export function runPass1(games, username, settings = {}, opts = {}) {
   const filtered = filterGames(games, settings);
   const findings = [];
 
   // 1) Haengende Figuren / Materialverlust
   let blundersTotal = 0;
+  let blundersGames = 0;
   const blundersExamples = [];
   for (const g of filtered) {
     const ev = replayCached(g);
     if (!ev) continue;
+    let inGame = 0;
     for (const b of ev.blunders) {
       blundersTotal += 1;
+      inGame += 1;
       if (blundersExamples.length < 5) {
         blundersExamples.push({
           fen: b.fen,
@@ -305,9 +308,11 @@ export function runPass1(games, username, settings = {}) {
         });
       }
     }
+    if (inGame > 0) blundersGames += 1;
   }
   if (blundersTotal >= 3) {
-    findings.push({
+    const perGame = blundersGames ? blundersTotal / blundersGames : 0;
+    const finding = {
       kind: "blunders",
       title: "Figurensicherheit",
       count: blundersTotal,
@@ -316,7 +321,20 @@ export function runPass1(games, username, settings = {}) {
         "verloren (haengende Figur). Uebe, nach jedem Zug zu pruefen: Was ist " +
         "angegriffen, was haengt, was kann der Gegner als Naechstes schlagen?",
       links: [{ label: "Lichess-Puzzle: Haengende Figur", url: "https://lichess.org/training/hangingPiece" }],
-    });
+    };
+    // Nur fuer die Oberflaeche: Verteilung auf Partien macht die Zahl einordbar.
+    // Der Paritaetstest ruft ohne `opts` auf und vergleicht unveraendert.
+    if (opts.extra) {
+      finding.games = blundersGames;
+      finding.total_games = filtered.length;
+      finding.per_game = Math.round(perGame * 10) / 10;
+      finding.text = `In ${blundersTotal} Situationen hast du eine Figur oder einen Bauern ohne ` +
+        `Kompensation verloren (haengende Figur) – verteilt auf ${blundersGames} von ` +
+        `${filtered.length} Partien, also Ø ${String(perGame.toFixed(1)).replace(".", ",")} ` +
+        "pro betroffener Partie. Uebe, nach jedem Zug zu pruefen: Was ist angegriffen, " +
+        "was haengt, was kann der Gegner als Naechstes schlagen?";
+    }
+    findings.push(finding);
   }
 
   // 2) Matt-Technik (K+X vs. nacktem Koenig)

@@ -36,6 +36,20 @@ Die Partien liegen als **SQLite-Datei in IndexedDB** im Browserprofil:
 
 Die App zeigt diese Hinweise beim ersten Start und unter „Einstellungen → Lokale Daten“.
 
+### Was im Repository steht – und was nicht
+
+Das Repository enthält ausschließlich Code. **Nicht** enthalten und **nie** committet:
+
+- keine Partien, keine PGN-Dateien, keine `data/fide.db`
+- keine Einstellungen, keine Lichess-Studien-IDs, kein Lichess-Token
+- keine Test-Fixtures mit echten Partien (`tests/fixtures/` ist ignoriert)
+- keine `.env`
+
+Die Seite, die du aufrufst, liest nichts von deinem Rechner, was du nicht auswählst.
+Jeder Browser hat seinen eigenen Speicher: Deine Partien sind nur in deinem Profil,
+nicht auf dem Server und nicht bei anderen Besuchern. Beim Import einer `.db` oder beim
+Hochladen einer Engine-Datei wird die Datei lokal gelesen – kein Upload.
+
 ## Schnellstart
 
 ```powershell

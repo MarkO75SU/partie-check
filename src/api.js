@@ -359,7 +359,7 @@ export async function handle(path, opts = {}) {
     }
     await ensureReplay(games);
     if (cache.pass1 === null) {
-      cache.pass1 = runPass1(games, name, db.getAllSettings());
+      cache.pass1 = runPass1(games, name, db.getAllSettings(), { extra: true });
     }
     let findings = cache.pass1.slice();
     if (url.searchParams.get("deep") === "true" || db.evalCount() > 0) {

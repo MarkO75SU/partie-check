@@ -24,7 +24,8 @@ Gewinnstellungen“, „verpasste Matts“ aus Chess.com), gilt zusätzlich imme
      (`SELECT pgn FROM games WHERE source='chesscom' AND ...`).
    - Fehlt die Partie lokal: über die offizielle Chess.com-API nachladen
      (`https://api.chess.com/pub/player/<user>/games/YYYY/MM`, Feld `games[].pgn`).
-     Username aus den Settings (`username`, Standard `motte75`), nur `time_class: rapid`.
+     Username aus den Settings (`username`, Standard leer – kein fest eingetragener
+     Name im Code), nur `time_class: rapid`.
    - Mehrere Partien als **ein PGN-Text** aneinanderhängen (jede Partie mit eigenem
      `[Event ...]`-Header, Leerzeile dazwischen), damit Lichess sie als Sammlung erkennt.
 

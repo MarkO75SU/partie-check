@@ -160,22 +160,15 @@ function renderOnboarding(summary, settings) {
   const hasGames = summary.total > 0;
   const hasToken = settings.lichess_token_set === "true";
 
-  if (hasName && hasGames && hasToken) {
+  // Sobald Name und Partien da sind, ist das Setup erledigt. Der optionale
+  // Token bleibt in den Einstellungen - er soll nicht dauerhaft auf dem
+  // Dashboard stehen.
+  if (hasName && hasGames) {
     box.hidden = true;
     steps.innerHTML = "";
     return;
   }
   box.hidden = false;
-
-  if (hasName && hasGames) {
-    steps.innerHTML = '<li class="done"><div class="step-row"><div class="step-text">' +
-      '<span class="step-label">Grundsetup steht.</span> ' +
-      '<span class="muted small">Optional: Lichess-Token hinterlegen, damit die App ' +
-      "Trainings-Studien direkt auf Lichess anlegt.</span></div>" +
-      '<button class="btn btn-secondary" data-goto="#h-lichess">Token einrichten</button>' +
-      "</div></li>";
-    return;
-  }
 
   steps.innerHTML =
     stepHtml(
