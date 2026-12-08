@@ -52,6 +52,7 @@ async function loadDashboard() {
     ]);
 
     renderOnboarding(summary, settings);
+    renderBackupHint(summary, settings);
 
     $("#card-games").textContent = String(summary.total);
     $("#card-games-note").textContent = "Lichess " + summary.lichess +
@@ -198,6 +199,43 @@ function renderOnboarding(summary, settings) {
     );
 }
 
+
+/**
+ * Erinnerung an ein Backup. Sie erscheint nur, wenn der Browser keinen
+ * dauerhaften Speicher zugesagt hat und das letzte Backup aelter als zwei
+ * Wochen ist (oder noch keines existiert).
+ */
+async function renderBackupHint(summary, settings) {
+  const box = $("#backup-hint");
+  if (!box) return;
+  if (!summary || !summary.total) {
+    box.hidden = true;
+    return;
+  }
+  let info = null;
+  try {
+    info = await api("/api/local/info");
+  } catch (_) {
+    /* ohne Info lieber nicht mahnen */
+    return;
+  }
+  if (info && info.persisted) {
+    box.hidden = true;
+    return;
+  }
+  const last = Number(settings.last_backup_at || 0);
+  const days = last ? Math.floor((Date.now() - last) / 86400000) : null;
+  if (days !== null && days < 14) {
+    box.hidden = true;
+    return;
+  }
+  $("#backup-hint-text").textContent = days === null
+    ? "Für diesen Browser ist noch kein Backup hinterlegt. Er hat den Speicher nicht als " +
+      "dauerhaft zugesagt – die Partien können verloren gehen."
+    : "Das letzte Backup ist " + days + " Tage alt. Der Browser hat den Speicher nicht als " +
+      "dauerhaft zugesagt – die Partien können verloren gehen.";
+  box.hidden = false;
+}
 
 function renderPlatformSummary(cmp) {
   const box = $("#cmp-summary");
@@ -1165,8 +1203,10 @@ function fmtBytes(n) {
   return (n / (1024 * 1024)).toFixed(1) + " MB";
 }
 
-$("#btn-db-export").addEventListener("click", async () => {
-  const st = $("#local-status");
+$("#btn-db-export").addEventListener("click", () => downloadBackup($("#local-status")));
+
+async function downloadBackup(statusEl) {
+  const st = statusEl || $("#local-status");
   try {
     await db.flush();
     const bytes = db.exportBytes();
@@ -1180,11 +1220,16 @@ $("#btn-db-export").addEventListener("click", async () => {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
-    st.textContent = "Backup erstellt (" + fmtBytes(blob.size) + ").";
+    db.setSetting("last_backup_at", String(Date.now()));
+    if (st) st.textContent = "Backup erstellt (" + fmtBytes(blob.size) + ").";
+    const hint = $("#backup-hint");
+    if (hint) hint.hidden = true;
   } catch (e) {
-    st.innerHTML = '<span class="x-red">✕</span> ' + esc(e);
+    if (st) st.innerHTML = '<span class="x-red">✕</span> ' + esc(e);
   }
-});
+}
+
+$("#btn-backup-hint").addEventListener("click", () => downloadBackup($("#backup-hint-status")));
 
 $("#btn-db-import").addEventListener("click", () => $("#db-file").click());
 $("#db-file").addEventListener("change", async (event) => {

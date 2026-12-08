@@ -53,6 +53,14 @@
       <ol class="steps" id="onboarding-steps"></ol>
     </div>
 
+    <div class="hint-box" id="backup-hint" hidden>
+      <b>Backup fällig:</b> <span id="backup-hint-text"></span>
+      <div class="row" style="margin-top:8px">
+        <button class="btn" id="btn-backup-hint">Jetzt Backup herunterladen</button>
+        <span class="muted small" id="backup-hint-status"></span>
+      </div>
+    </div>
+
     <div class="cards">
       <div class="card"><div class="card-label">Partien</div><div class="card-value" id="card-games">–</div><div class="card-note" id="card-games-note">Lichess · Chess.com</div></div>
       <div class="card"><div class="card-label">Form (90 Tage)</div><div class="card-value" id="card-form">–</div><div class="card-note" id="card-form-note">Punktequote</div></div>
@@ -366,15 +374,15 @@
         gespeichert ist. Ein Schalter dafür existiert nicht überall – entscheidend ist, dass der
         Browser die Website-Daten <b>nicht beim Schließen löscht</b>:</p>
       <ul>
-        <li><b>Edge:</b> <code>edge://settings/clearBrowsingDataOnClose</code> →
-          „Cookies und andere Websitedaten“ <b>aus</b>. Zusätzlich
-          <code>edge://settings/content/cookies</code>: Websites dürfen Daten speichern.
-          Tipp: Seite als App installieren („…“ → Apps → Diese Website als App installieren) –
-          dann vergibt Edge den dauerhaften Speicher in der Regel automatisch.</li>
-        <li><b>Chrome:</b> <code>chrome://settings/clearBrowsingDataOnClose</code> →
-          „Cookies und andere Websitedaten“ <b>aus</b>;
-          <code>chrome://settings/content/siteData</code> → nicht „alle Daten löschen“.
-          Dieselbe App-Installation hilft auch hier.</li>
+        <li><b>Edge:</b> Einstellungen → Datenschutz, Suche und Dienste →
+          „Beim Schließen des Browsers Browserdaten löschen“ (direkt:
+          <code>edge://settings/clearBrowsingDataOnClose</code>): „Cookies und andere
+          Websitedaten“ <b>aus</b>. Ergänzend unter
+          <code>edge://settings/content/cookies</code> prüfen, dass Websites Daten speichern
+          dürfen.</li>
+        <li><b>Chrome:</b> Einstellungen → Datenschutz und Sicherheit → Cookies und andere
+          Websitedaten → „Cookies und Websitedaten beim Schließen von Chrome löschen“ <b>aus</b>
+          (<code>chrome://settings/clearBrowsingDataOnClose</code>).</li>
         <li><b>Firefox:</b> Einstellungen → Datenschutz &amp; Sicherheit → „Cookies und
           Website-Daten“ → „Daten beim Schließen von Firefox löschen“ <b>aus</b>; für die Seite
           eine Ausnahme „Websitedaten erlauben“ eintragen.</li>
@@ -382,10 +390,15 @@
           entfernt Daten nach sieben Tagen ohne Nutzung; ein Lesezeichen oder die installierte
           Web-App verlängert das.</li>
       </ul>
+      <p><b>Wichtig:</b> Edge und Chrome haben <b>keinen Schalter</b>, der dauerhaften Speicher
+        erzwingt. Sie vergeben ihn nach eigenem Ermessen – abhängig davon, wie häufig du die Seite
+        besuchst und ob sie als Lesezeichen oder installierte App hinterlegt ist. Die Karte kann
+        deshalb auch nach allen Einstellungen auf „temporär“ bleiben; das ist kein Fehler, sondern
+        nur die Auskunft, dass der Browser die Daten im Zweifel verwerfen darf.</p>
       <p><b>Privatmodus/InPrivate:</b> Dort wird immer alles beim Schließen gelöscht – unabhängig
         von allen Einstellungen.</p>
-      <p>Unabhängig davon bleibt ein eigenes Backup die sicherste Variante, weil es auch bei
-        Browserwechsel oder Neuinstallation funktioniert.</p>
+      <p>Sicher ist nur das Backup: „Backup herunterladen“ legt die komplette Datenbank in einer
+        Datei ab, die auch nach einem Browserwechsel oder einer Neuinstallation funktioniert.</p>
     </details>
 
     <h2 id="h-data">Daten &amp; Berechnung</h2>
@@ -823,27 +836,30 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
       <details class="faq-item">
         <summary>Was heißt „Der Browser hat keinen dauerhaften Speicher zugesagt“?</summary>
         <p>Der Browser darf Website-Daten verwerfen, wenn ihm der Speicher knapp wird. Mit
-          „Speicher dauerhaft anfordern“ fragt die App eine Zusage an. Viele Browser vergeben sie
-          automatisch, sobald die Seite häufiger besucht, als Lesezeichen gespeichert oder als App
-          installiert ist – einen einfachen Schalter dafür gibt es nicht.</p>
+          „Speicher dauerhaft anfordern“ fragt die App eine Zusage an. Edge und Chrome haben dafür
+          <b>keinen Schalter</b>: Sie entscheiden selbst, abhängig von der Nutzung (Lesezeichen,
+          installierte App, häufige Besuche). Bleibt „temporär“ stehen, ist das kein Fehler –
+          sondern nur die Auskunft, dass die Daten im Zweifel verworfen werden dürfen.</p>
       </details>
 
       <details class="faq-item">
         <summary>Wo verhindere ich, dass der Browser die Daten beim Schließen löscht?</summary>
-        <p><b>Edge:</b> <code>edge://settings/clearBrowsingDataOnClose</code> → „Cookies und andere
-          Websitedaten“ aus. <b>Chrome:</b> <code>chrome://settings/clearBrowsingDataOnClose</code>
-          → dieselbe Option aus. <b>Firefox:</b> Einstellungen → Datenschutz &amp; Sicherheit →
-          „Daten beim Schließen von Firefox löschen“ aus. <b>Safari:</b> keine automatische
-          Löschung einschalten; Safari entfernt Daten nach sieben Tagen ohne Nutzung, ein
-          Lesezeichen hilft. Im Privat-/InPrivate-Modus wird immer gelöscht.</p>
+        <p><b>Edge:</b> Einstellungen → Datenschutz, Suche und Dienste → „Beim Schließen des
+          Browsers Browserdaten löschen“ (<code>edge://settings/clearBrowsingDataOnClose</code>) →
+          „Cookies und andere Websitedaten“ aus. <b>Chrome:</b> Einstellungen → Datenschutz und
+          Sicherheit → Cookies und andere Websitedaten → „Beim Schließen von Chrome löschen“ aus
+          (<code>chrome://settings/clearBrowsingDataOnClose</code>). <b>Firefox:</b> Einstellungen
+          → Datenschutz &amp; Sicherheit → „Daten beim Schließen von Firefox löschen“ aus, plus
+          Ausnahme für die Seite. <b>Safari:</b> „Websitedaten löschen“ meiden; Safari räumt nach
+          sieben Tagen ohne Nutzung auf. Im Privat-/InPrivate-Modus wird immer gelöscht.</p>
       </details>
 
       <details class="faq-item">
         <summary>Wie mache ich den Speicher dauerhaft?</summary>
         <p>Unter „Einstellungen → Speicher“ auf „Speicher dauerhaft anfordern“ klicken. Zusätzlich
-          die Seite als App installieren oder als Lesezeichen speichern – das erhöht die Chance,
-          dass Edge und Chrome die Zusage automatisch erteilen. Ein Backup bleibt trotzdem die
-          sicherste Absicherung.</p>
+          die Seite als Lesezeichen speichern oder als App installieren – beides erhöht die Chance,
+          dass Edge und Chrome die Zusage automatisch erteilen. Garantieren lässt sich das nicht;
+          ein Backup bleibt die sichere Absicherung.</p>
       </details>
 
       <details class="faq-item">
@@ -975,20 +991,6 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
       </details>
 
       <h2>Technik und Start</h2>
-
-      <details class="faq-item">
-        <summary>Der Browser öffnet sich beim Start nicht.</summary>
-        <p><code>start_app.bat</code> öffnet ihn erst, wenn der Server antwortet. Klappt das nicht,
-          steht die Adresse im Fenster: <code>http://localhost:4173</code> von Hand öffnen.
-          Voraussetzung ist Node.js 20 oder neuer.</p>
-      </details>
-
-      <details class="faq-item">
-        <summary>„Port 4173 ist belegt“ – was tun?</summary>
-        <p>Entweder läuft Partie-Check schon (dann öffnet das Skript nur den Browser) oder ein
-          anderes Programm blockiert den Port. Dieses beenden, nicht auf einen anderen Port
-          ausweichen – sonst findet die App deine Daten nicht.</p>
-      </details>
 
       <details class="faq-item">
         <summary>Welche Browser funktionieren?</summary>

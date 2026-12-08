@@ -38,6 +38,8 @@ export const DEFAULTS = {
   lichess_token: "",
   study_visibility: "unlisted",
   lichess_studies: "[]",
+  // Zeitpunkt des letzten Backups (ms seit 1970), fuer die Erinnerung.
+  last_backup_at: "",
 };
 
 /** Booleans einheitlich als "true"/"false" speichern. */
