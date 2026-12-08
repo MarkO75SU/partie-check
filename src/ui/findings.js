@@ -14,8 +14,8 @@ function renderFindings(container, findings, short) {
     let ex = "";
     if (!short && f.examples && f.examples.length) {
       const shown = f.examples.slice(0, 6);
-      ex = '<div class="examples">' + shown.map((e, i) =>
-        '<div class="ex-board"><div class="board-' + container.id + "-" + f.kind + "-" + i + '"></div>' +
+      ex = '<div class="examples">' + shown.map((e) =>
+        '<div class="ex-board"><div class="board-slot"></div>' +
         '<div class="cap"><span class="cap-text">' + esc(e.detail || "") + "</span>" +
         '<span class="cap-links">' + cardLinks(e.link) + "</span></div></div>"
       ).join("") + '</div>' +
@@ -30,18 +30,25 @@ function renderFindings(container, findings, short) {
       '<div class="links">' + (f.links || []).map((l) => '<a href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + '</a>').join("") + '</div>' +
       ex;
     container.appendChild(el);
-  });
-  if (!short) {
-    list.forEach((f) => {
-      (f.examples || []).slice(0, 6).forEach((e, i) => {
-        const sel = ".board-" + container.id + "-" + f.kind + "-" + i;
-        const el = document.querySelector(sel);
-        if (el) {
-          try { Chessground(el, { fen: e.fen, viewOnly: true, coordinates: false }); } catch (_) { /* egal */ }
-        }
+
+    // Bretter direkt am Karten-Element aufbauen: mehrere Befunde koennen denselben
+    // `kind` haben (z. B. alle Mattsetzen-Varianten), dann kollidieren ID-Selektoren.
+    if (!short && f.examples && f.examples.length) {
+      el.querySelectorAll(".ex-board").forEach((board, i) => {
+        const example = f.examples[i];
+        const slot = board.querySelector(".board-slot");
+        if (!example || !example.fen || !slot) return;
+        try {
+          Chessground(slot, {
+            fen: example.fen,
+            orientation: example.color === "black" ? "black" : "white",
+            viewOnly: true,
+            coordinates: false,
+          });
+        } catch (_) { /* ungueltige FEN: Karte bleibt ohne Brett */ }
       });
-    });
-  }
+    }
+  });
 }
 
 

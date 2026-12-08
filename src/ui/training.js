@@ -111,7 +111,14 @@ function renderMissedMates(reset) {
   next.forEach((it, k) => {
     const el = document.getElementById("mm-board-" + (mmShown + k));
     if (el) {
-      try { Chessground(el, { fen: it.fen, viewOnly: true, coordinates: false }); } catch (_) { /* egal */ }
+      try {
+        Chessground(el, {
+          fen: it.fen,
+          orientation: it.color === "black" ? "black" : "white",
+          viewOnly: true,
+          coordinates: false,
+        });
+      } catch (_) { /* egal */ }
     }
   });
   mmShown += next.length;

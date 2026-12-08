@@ -213,10 +213,10 @@ stille Portierungsfehler sichtbar. Python wird **nicht** deployt.
 |---|---|
 | `base.js` | `$`, `esc`, `api()`, `de`, `fmtDur`, `fmtBytes`, Partie-Links (`partieLink`, `cardLinks`), Klick-Handler für Lichess-PGN. |
 | `tabs.js` | Tab-Wechsel mit Lader-Registrierung (`onTab`), `activateTab`, `resolveHash` (inkl. `#impressum`/`#datenschutz`/`#credits`), `goTo`. |
-| `findings.js` | Befundkarten rendern, inkl. Mini-Brettern (Chessground, nur Anzeige). |
+| `findings.js` | Befundkarten rendern, inkl. Mini-Brettern. Die Bretter stehen immer aus Sicht des Spielers (Orientierung aus der Partiefarbe, von `api.js` als `examples[].color` ergänzt). |
 | `dashboard.js` | Karten, Plattform-Übersicht, FIDE-Schätzung, Onboarding, Backup-Erinnerung. |
 | `compare.js` | Elo-Verlauf und Plattform-Vergleich inkl. Chart.js. |
-| `training.js` | Befunde mit Fortschritt, verpasste Matts, Engine-Tab, Analyse-Steuerung. |
+| `training.js` | Befunde mit Fortschritt, verpasste Matts (Karten mit Brett, Zugangaben und Links), Engine-Tab, Analyse-Steuerung. Bretter sind auf die eigene Farbe gedreht. |
 | `games.js` | Partientabelle, Filter, Pagination, Eröffnung als Lichess-Link, PGN-Export. |
 | `settings.js` | Einstellungen, Zeitklassen, Token, Download, „Lokale Daten" (Backup/Import/Reset). |
 | `export.js` | Studien-Vorschau, Import, Aufräumen, Ergebnisliste. |

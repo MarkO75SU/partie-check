@@ -248,6 +248,22 @@ function gameLink(g) {
     : "https://www.chess.com/game/live/" + gid;
 }
 
+/**
+ * Beispielen die eigene Farbe zuordnen, damit die Bretter aus Sicht des
+ * Spielers gedreht werden. Rein fuer die Oberflaeche - der Paritaetstest
+ * bekommt diese Felder nicht zu sehen.
+ */
+function attachColors(findings, games) {
+  const byLink = new Map();
+  for (const g of games) byLink.set(gameLink(g), g.color);
+  for (const f of findings || []) {
+    for (const e of f.examples || []) {
+      if (!e.color) e.color = byLink.get(e.link) || null;
+    }
+  }
+  return findings;
+}
+
 function gameFlags(g, evals) {
   const ev = replayCached(g);
   const flags = { blunders: 0, missed: 0, squandered: 0, mate_failed: 0, lost_on_time: false };
@@ -473,7 +489,7 @@ export async function handle(path, opts = {}) {
     if (url.searchParams.get("deep") === "true" || db.evalCount() > 0) {
       findings = findings.concat(runPass2(games, name, db.loadAllEvals()));
     }
-    return { findings, eval_count: db.evalCount() };
+    return { findings: attachColors(findings, games), eval_count: db.evalCount() };
   }
   if (route === "/api/training/status") {
     return getReplayState();
