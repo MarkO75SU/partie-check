@@ -553,6 +553,98 @@ Uhr-Kommentare entfernt). Ist die URL zu lang, wird das PGN in die Zwischenablag
 
 ---
 
+### 7.9 Die lokale API im Detail
+
+**Es ist keine HTTP-API.** Es gibt keinen Server, keine URLs im Netz, keine Statuscodes. Der
+Router ist eine Funktion im Browser:
+
+```js
+// src/api.js
+export async function handle(path, opts = {}) { … }
+// Aufruf in src/ui/base.js
+export async function api(path, opts = {}) {
+  return localApi(path, opts);
+}
+```
+
+#### Vertrag
+
+| Teil | Regel |
+|---|---|
+| `path` | String mit optionaler Query: `"/api/vergleich?days=90"`. Wird mit `new URL(path, "http://local")` geparst – die Basis ist fiktiv. |
+| `opts.method` | `"GET"` (Vorgabe), `"POST"`, `"DELETE"`. Groß-/Kleinschreibung egal. |
+| `opts.body` | **JavaScript-Objekt**, kein JSON. Es können auch `Uint8Array` (Datei-Uploads) oder `null` übergeben werden. |
+| Rückgabe | Immer ein Objekt (oder `null`), nie eine HTTP-Antwort. Fast alle Routen sind `async`. |
+| Fehler | Der Router wirft `Error("Unbekannter Endpunkt: …")`. Fachliche Fehler stehen als `{ ok: false, error: "…" }` im Ergebnis. |
+
+Warum Objekte statt JSON: Die Oberfläche und der Router leben im selben Tab. JSON-Serialisierung
+wäre reiner Aufwand – und bei einer 7-MB-Engine-Datei oder 10 MB Backup kontraproduktiv.
+
+#### Beispielaufrufe
+
+```js
+// Liste mit Filtern und Pagination
+const page = await api("/api/games?offset=0&limit=100&source=chesscom&flagged=true");
+// { total: 958, games_in_db: 1798, items: [ { id, date, opp, flags, link, … } ] }
+
+// Einstellungen lesen – Token maskiert
+const s = await api("/api/settings");
+// { username: "…", lichess_token: "", lichess_token_set: "true", … }
+
+// Einstellungen schreiben (beliebiger Ausschnitt aus DEFAULTS)
+await api("/api/settings", { method: "POST", body: { settings: { time_classes: '["rapid","blitz"]' } } });
+
+// Engine-Analyse starten
+await api("/api/engine/analyze", { method: "POST", body: { mode: "quick" } });
+// { ok: true, queued: 214, status: { state: "running", total: 214, mode: "quick", … } }
+
+// Partie als Lichess-Analyse öffnen
+const r = await api("/api/games/lichess", { method: "POST", body: { url: "https://www.chess.com/game/live/…" } });
+// { ok: true, url: "https://lichess.org/analysis/pgn/…", url_ok: true, names: true }
+```
+
+#### Sicherheit und Datenschutz in der API
+
+- **Token wird nie ausgeliefert:** `GET /api/settings` ersetzt `lichess_token` durch `""` und
+  setzt `lichess_token_set` / `lichess_token_source`. Nur die Funktion `token()` (intern) liest
+  den echten Wert.
+- **Kein Netzwerk im Router:** Außer `fetcher.js`, `engine.js` und `export.js` spricht nichts
+  nach außen. Diese drei werden nur über explizite Routen ausgelöst.
+- **Dateien bleiben lokal:** `/api/games/pgn` liefert eine Blob-URL im Browser,
+  `/api/local/reset` löscht nur die eigene Datenbank.
+
+#### Caching und Invalidierung
+
+| Situation | Wirkung |
+|---|---|
+| gleiche Daten, gleiche Einstellungen | `cachedGames()` liefert die Partien aus dem Speicher |
+| Nutzername oder Zeitklassen geändert | Nachspiel-Cache wird verworfen (`clearReplayCache`) |
+| andere Einstellung geändert | nur abgeleitete Werte (`pass1`, `missed`, `exportData`) verworfen |
+| Import, Download, Reset | `invalidateAll()` – alles neu |
+
+Die drei Signaturen stehen in §3.4.
+
+#### Routenübersicht
+
+Die vollständige Liste mit Methoden und Zweck steht in §7.8. Gruppiert:
+
+- **Daten:** `/api/fetch`, `/api/fetch/status`, `/api/games*`, `/api/stats`
+- **Rechnen:** `/api/elo`, `/api/estimate`, `/api/vergleich`
+- **Training:** `/api/training`, `/api/training/status`, `/api/training/missed-mates`
+- **Export:** `/api/export/lichess`, `/api/export/lichess/import`, `/api/export/lichess/cleanup`
+- **Engine:** `/api/engine/analyze|stop|status|test|custom|source|detect`
+- **Verwaltung:** `/api/settings`, `/api/lichess/token/test`, `/api/local/info`, `/api/local/reset`
+
+#### Grenzen
+
+- Kein Streaming: `/api/games/pgn` baut das PGN vollständig im Speicher.
+- Keine Versionierung: UI und Router werden zusammen ausgeliefert; ein Aufruf mit falschem
+  `body` führt zu einem stillen `undefined`, nicht zu einem Fehler.
+- Keine Autorisierung: Wer die Seite im Browser hat, kann alle Routen aufrufen. Das ist
+  beabsichtigt – die Daten gehören dem Nutzer.
+
+---
+
 # 8. Betrieb
 
 ## 8.1 Voraussetzungen
