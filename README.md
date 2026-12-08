@@ -7,6 +7,16 @@ Upload deiner Partien.
 
 **Live:** <https://partie-check.vercel.app> (bzw. die eigene Vercel-Domain)
 
+## Dokumentation
+
+Die vollständige Dokumentation steht in **[`docs/GESAMTDOKU.md`](docs/GESAMTDOKU.md)**: jede
+Datei, die Architektur, das Datenmodell, alle Formeln, die Abläufe, Betrieb und Glossar –
+so ausführlich, dass jemand ohne Vorkenntnis die App fachlich und technisch versteht.
+
+**Pflege-Regel:** Jede Änderung an der App wird im selben Arbeitsgang in dieser Doku
+nachgezogen. Das gilt für Dateien, Schema, Formeln, Abläufe, Skripte und Begriffe. Die Seite
+„Methodik" in der App ist die Kurzfassung für Nutzende und muss dazu passen.
+
 ## Was die App macht
 
 - **Plattform-Vergleich** Lichess vs. Chess.com: Rating-Verlauf, Punktequote gegen

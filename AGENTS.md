@@ -1,5 +1,21 @@
 # AGENTS.md — Arbeitsregeln für dieses Projekt
 
+## Gesamtdokumentation ist Pflicht
+
+**Jede Änderung an der App wird im selben Arbeitsgang in `docs/GESAMTDOKU.md` nachgezogen –
+immer, ohne Ausnahme.** Betroffen sind je nach Änderung:
+
+- neue/entfernte/umbenannte Dateien → §4 „Jede Datei"
+- Schema, Einstellungsschlüssel, Migrationen → §5 „Datenmodell"
+- Formeln, Schwellen, Parameter → §6 „Berechnungen"
+- neue/geänderte Abläufe und API-Routen → §7 „Abläufe"
+- Skripte, Ports, Deployment, Tests → §8 „Betrieb"
+- neue Fachbegriffe → §9 „Glossar"
+- Struktur, Schichten, Abhängigkeiten → §3 „Architektur"
+
+Zusätzlich muss die Seite „Methodik" in `app.html` (`#methodik`) stimmen, weil sie die
+öffentliche Kurzfassung ist. Ein Commit ohne Doku-Nachzug gilt als unfertig.
+
 ## Chess.com-Partien üben → PGN exportieren → in Lichess einfügen
 
 **Auslöser:** Sobald ich (der Agent) vorschlage oder die App vorschlägt, Chess.com-Partien
