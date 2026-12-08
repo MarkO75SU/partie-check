@@ -55,6 +55,19 @@ verwendeten Komponenten stehen in der App unter „Rechtliches & Credits“ (`#l
 
 ## Schnellstart
 
+Unter Windows genügt ein Doppelklick auf **`start_app.bat`**: Es prüft Node.js, installiert
+beim ersten Mal die Abhängigkeiten, baut die App, sucht einen freien Port ab 4173 und
+öffnet den Browser. Beenden mit Strg+C oder durch Schließen des Fensters.
+
+```powershell
+start_app.bat                 # bauen und lokal starten (Port ab 4173)
+start_app.bat dev             # Entwicklungsmodus mit Hot Reload (Port ab 5173)
+start_app.bat --no-browser    # starten, ohne den Browser zu öffnen
+start_app.bat help            # Hilfe
+```
+
+Von Hand:
+
 ```powershell
 npm install
 npm run dev          # http://localhost:5173
