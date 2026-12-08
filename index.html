@@ -353,6 +353,13 @@
       ein anderer Browser oder der Privatmodus bedeuten: Daten weg. Deshalb regelmäßig ein
       Backup herunterladen. Deine bestehende <code>data/fide.db</code> lässt sich hier 1:1 importieren.
     </div>
+    <div class="hint-box">
+      <b>Wichtig:</b> Deine Daten hängen an der Adresse dieser Seite. Unter
+      <code>http://localhost:4173</code>, <code>http://127.0.0.1:4173</code> und einer
+      Vercel-Adresse sind das drei getrennte Speicher. Erscheint die App plötzlich leer,
+      sind die Daten meist nicht gelöscht, sondern liegen unter der vorherigen Adresse.
+      Achte deshalb auf denselben Port und lade regelmäßig ein Backup.
+    </div>
     <div class="cards" id="local-cards">
       <div class="card"><div class="card-label">Datenbank</div><div class="card-value" id="local-size">–</div><div class="card-note" id="local-saved">–</div></div>
       <div class="card"><div class="card-label">Partien / Evals</div><div class="card-value" id="local-counts">–</div><div class="card-note">gespeichert im Browser</div></div>

@@ -66,18 +66,39 @@ if /i "%MODE%"=="prod" (
   set "PORTBASE=5173"
 )
 
-rem --- freien Port suchen ----------------------------------------------------
-set "PORT="
-for /f "delims=" %%p in ('powershell -NoProfile -Command "$p=%PORTBASE%;while($p -lt %PORTBASE%+40){$l=New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback,$p);try{$l.Start();$l.Stop();$p;break}catch{$p++}}"') do set "PORT=%%p"
-if not defined PORT set "PORT=%PORTBASE%"
+rem --- Adresse: bewusst immer dieselbe ------------------------------------------
+rem Die lokalen Daten (IndexedDB) haengen am Ursprung "http://localhost:PORT".
+rem Ein anderer Port oder 127.0.0.1 statt localhost waere ein anderer Speicher -
+rem die App waere dann leer, obwohl die Daten noch da sind. Deshalb: fester
+rem Port, und wenn er belegt ist, lieber nachfragen als still wechseln.
+set "PORT=%PORTBASE%"
+set "PORTRC=0"
+powershell -NoProfile -Command "try { $r = Invoke-WebRequest -Uri 'http://localhost:%PORTBASE%/' -UseBasicParsing -TimeoutSec 2; if ($r.Content -match 'Partie-Check') { Start-Process 'http://localhost:%PORTBASE%/'; exit 3 } else { exit 2 } } catch { exit 0 }"
+if errorlevel 3 (
+  echo [i] Partie-Check laeuft bereits auf Port %PORTBASE% - der Browser wird geoeffnet.
+  echo     Deine Daten liegen unter http://localhost:%PORTBASE%/
+  ping -n 4 127.0.0.1 >nul 2>nul
+  goto end
+)
+if errorlevel 2 (
+  echo [FEHLER] Port %PORTBASE% ist von einem anderen Programm belegt.
+  echo.
+  echo   Bitte dieses Programm beenden und start_app.bat erneut ausfuehren.
+  echo   Ein anderer Port wuerde deine lokalen Partien nicht finden.
+  echo.
+  pause
+  exit /b 1
+)
 
 echo [3/3] Server startet unter http://localhost:%PORT%/
 echo.
 echo   Beenden mit Strg+C oder durch Schliessen dieses Fensters.
 echo.
 
-rem --- Browser oeffnen, sobald der Port antwortet ----------------------------
-if "%OPEN%"=="1" start "" /b powershell -NoProfile -Command "for($i=0;$i -lt 120;$i++){try{$c=New-Object Net.Sockets.TcpClient('127.0.0.1',%PORT%);$c.Close();Start-Process 'http://localhost:%PORT%/';break}catch{Start-Sleep -Milliseconds 500}}"
+rem --- Browser oeffnen, sobald der Server antwortet ----------------------------
+if "%OPEN%"=="1" (
+  start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest -Uri 'http://localhost:%PORT%/' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process 'http://localhost:%PORT%/'; break } catch { Start-Sleep -Milliseconds 500 } }"
+)
 
 if /i "%MODE%"=="prod" (
   call npm run preview -- --port %PORT% --strictPort
