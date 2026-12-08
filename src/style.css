@@ -307,8 +307,8 @@ tr.empty-row td { color: var(--muted); opacity: .55; }
 }
 .mm-item .cg-wrap { width: 128px; height: 128px; margin: 0 auto 6px; }
 .mm-cap { font-size: 12px; color: #c7ccd6; }
-.mm-links { margin-top: 4px; }
-.mm-links a { font-size: 12px; margin: 0 6px; }
+.mm-links { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 2px 12px; justify-content: center; }
+.mm-links a { font-size: 12px; white-space: nowrap; }
 
 .finding {
   background: var(--card);
@@ -325,7 +325,8 @@ tr.empty-row td { color: var(--muted); opacity: .55; }
 .finding .examples { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
 .ex-board { text-align: center; }
 .ex-board .cg-wrap { width: 160px; height: 160px; margin-bottom: 4px; }
-.ex-board .cap { font-size: 11px; color: var(--muted); max-width: 160px; }
+.ex-board .cap { font-size: 11px; color: var(--muted); max-width: 160px; display: flex; flex-direction: column; gap: 3px; align-items: center; }
+.ex-board .cap-links { display: flex; gap: 10px; }
 
 .empty { color: var(--muted); font-style: italic; }
 

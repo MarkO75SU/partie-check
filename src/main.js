@@ -507,16 +507,26 @@ async function loadTraining(deep) {
 // Lichess-Analyseboard fuer eine Chess.com-Partie: PGN wird aus der lokalen DB
 // geholt und als /analysis/pgn/<zuege> geoeffnet. Dadurch bleibt die Partie
 // lokal und ist trotzdem auf Lichess nachspielbar.
-function partieLink(url, label = "Partie") {
+function partieLink(url, label = "Partie", compact = false) {
   if (!url) return "";
   const target = String(url);
   if (target.includes("chess.com/game/")) {
-    // Chess.com-Partie: Original-Link plus Lichess-Analysebrett aus dem PGN.
-    return '<a href="' + esc(target) + '" target="_blank" rel="noopener">' +
-      label + " (Chess.com)</a> · " +
-      '<a href="#" class="lichess-open" data-url="' + esc(target) + '">Lichess (PGN)</a>';
+    // In schmalen Karten nur ein Ziel pro Zeile: die Quelle.
+    const text = compact ? label : label + " (Chess.com)";
+    return '<a href="' + esc(target) + '" target="_blank" rel="noopener" ' +
+      'title="Partie auf Chess.com öffnen">' + text + "</a>" +
+      (compact ? "" : " · " +
+        '<a href="#" class="lichess-open" data-url="' + esc(target) + '" ' +
+        'title="Auf Lichess analysieren (PGN aus der lokalen Datenbank)">Lichess (PGN)</a>');
   }
   return '<a href="' + esc(target) + '" target="_blank" rel="noopener">' + label + "</a>";
+}
+
+/** Lichess-Analysebrett fuer eine einzelne Stellung. */
+function analyseLink(fen, label = "Analysieren") {
+  if (!fen) return "";
+  const url = "https://lichess.org/analysis/standard/" + String(fen).replace(/ /g, "_");
+  return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>";
 }
 
 document.addEventListener("click", async (event) => {
@@ -562,7 +572,9 @@ function renderFindings(container, findings, short) {
       const shown = f.examples.slice(0, 6);
       ex = '<div class="examples">' + shown.map((e, i) =>
         '<div class="ex-board"><div class="board-' + container.id + "-" + f.kind + "-" + i + '"></div>' +
-        '<div class="cap">' + esc(e.detail || "") + " · " + partieLink(e.link) + "</div></div>"
+        '<div class="cap"><span class="cap-text">' + esc(e.detail || "") + "</span>" +
+        '<span class="cap-links">' + analyseLink(e.fen) +
+        partieLink(e.link, "Partie", true) + "</span></div></div>"
       ).join("") + '</div>' +
         (f.count > shown.length
           ? '<p class="muted small">' + shown.length + " von " + f.count +
@@ -762,7 +774,6 @@ function renderMissedMates(reset) {
     const idx = mmShown + k;
     const el = document.createElement("div");
     el.className = "mm-item";
-    const analysis = "https://lichess.org/analysis/standard/" + it.fen.replace(/ /g, "_");
     el.innerHTML =
       '<div class="mm-board" id="mm-board-' + idx + '"></div>' +
       '<div class="mm-cap"><b>Matt in ' + it.mate_in + "</b> · Zug " + it.move_no +
@@ -771,8 +782,7 @@ function renderMissedMates(reset) {
         (it.played_san ? " · gespielt <code>" + esc(it.played_san) + "</code>" : "") + "<br>" : "") +
       (it.color === "white" ? "weiß" : "schwarz") + " gegen " + esc(it.opp || "?") +
       " · " + esc(it.result || "?") + "</div>" +
-      '<div class="mm-links"><a href="' + esc(analysis) + '" target="_blank" rel="noopener">Analysieren</a>' +
-      partieLink(it.link) + "</div>";
+      '<div class="mm-links">' + analyseLink(it.fen) + partieLink(it.link, "Partie", true) + "</div>";
     grid.appendChild(el);
   });
   next.forEach((it, k) => {
