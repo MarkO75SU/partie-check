@@ -340,6 +340,9 @@ export function runPass1(games, username, settings = {}, opts = {}) {
   // 2) Matt-Technik (K+X vs. nacktem Koenig)
   const mateAgg = new Map();
   const mateExamples = new Map();
+  // Der Paritaetstest vergleicht die Beispielliste mit Python (dort 3).
+  // Fuer die Oberflaeche sammeln wir mit opts.extra mehr Beispiele.
+  const exampleCap = opts.extra ? 12 : 3;
   for (const g of filtered) {
     const ev = replayCached(g);
     if (!ev) continue;
@@ -355,11 +358,13 @@ export function runPass1(games, username, settings = {}, opts = {}) {
       else if (sc.status === "patt") {
         agg.patt += 1;
         const list = mateExamples.get(label);
-        if (list.length < 3) list.push({ fen: sc.fen, link: gameLink(g), detail: "Patt" });
+        if (list.length < exampleCap) list.push({ fen: sc.fen, link: gameLink(g), detail: "Patt" });
       } else {
         agg.failed += 1;
         const list = mateExamples.get(label);
-        if (list.length < 3) list.push({ fen: sc.fen, link: gameLink(g), detail: "nicht umgewandelt" });
+        if (list.length < exampleCap) {
+          list.push({ fen: sc.fen, link: gameLink(g), detail: "nicht umgewandelt" });
+        }
       }
     }
   }
@@ -502,6 +507,19 @@ export function missedMates(games, username, evals) {
   const { missed } = engineHits(games, username, evals);
   missed.sort((a, b) => a.mate_in - b.mate_in || (b.played_at || 0) - (a.played_at || 0));
   return missed;
+}
+
+/** SAN-Zug in UCI umrechnen (fuer den Vergleich in den Uebungen). */
+export function sanToUci(fen, san) {
+  if (!fen || !san) return null;
+  try {
+    const chess = new Chess(fen);
+    const move = chess.move(san);
+    if (!move) return null;
+    return move.from + move.to + (move.promotion || "");
+  } catch (_) {
+    return null;
+  }
 }
 
 export function runPass2(games, username, evals) {

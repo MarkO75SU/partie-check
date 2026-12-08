@@ -17,7 +17,10 @@ Upload deiner Partien.
   verpasste Matts und verspielte Gewinnstellungen (Stockfish-WASM).
 - **Partien-Browser** mit Filtern und PGN-Export der Auswahl.
 - **Lichess-Studien**: auffällige Chess.com-Partien als PGN-Batches oder – mit Token –
-  direkt als Studien anlegen, inklusive „leere Kapitel entfernen“.
+  direkt als Studien anlegen, inklusive „leere Kapitel entfernen“. Bereits angelegte
+  Studien werden erkannt und nicht doppelt erstellt.
+- **Übungen**: die auffälligen Stellungen lassen sich am Brett nachspielen; die App prüft
+  gegen den Engine-Bestzug.
 - **Eigene Engine**: statt der mitgelieferten Stockfish-Version lässt sich ein anderer
   WASM-Build laden (siehe unten).
 
@@ -91,6 +94,8 @@ gibt es optionale Felder für Lichess und Chess.com. Leer heißt: gemeinsamer Na
 ## Deployment auf Vercel
 
 Das Repository **ist** die App: Vite im Wurzelverzeichnis, statischer Build nach `dist/`.
+Es entstehen zwei Seiten: die App (`index.html`) und die Erklärseite
+(`erklaerung.html`, ohne JavaScript, ohne Konto).
 
 - Import in Vercel mit Root Directory `./` und Preset **Vite** – fertig.
 - `vercel.json` setzt nur Cache-Header für `/assets/` und `/engine/`.

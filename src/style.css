@@ -237,6 +237,18 @@ details summary { cursor: pointer; color: var(--accent); }
 details p { margin: 8px 0 0; }
 #engine-custom-status { min-height: 18px; }
 
+/* Übungen */
+.trainer { display: flex; gap: 22px; flex-wrap: wrap; align-items: flex-start; }
+.trainer-board .cg-wrap { width: 340px; height: 340px; }
+.trainer-side { flex: 1; min-width: 240px; display: flex; flex-direction: column; gap: 10px; }
+.trainer-feedback { min-height: 22px; font-size: 13.5px; font-weight: 500; }
+.trainer-feedback.ok { color: var(--accent2); }
+.trainer-feedback.bad { color: var(--warn); }
+.trainer-feedback.info { color: var(--accent); }
+@media (max-width: 640px) {
+  .trainer-board .cg-wrap { width: 100%; height: auto; aspect-ratio: 1 / 1; }
+}
+
 /* FAQ */
 .faq-item {
   background: var(--card);

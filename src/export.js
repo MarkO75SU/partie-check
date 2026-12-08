@@ -73,6 +73,16 @@ function studyName(title, index, total) {
   return name.slice(0, 100);
 }
 
+/** Stabiler Fingerabdruck einer Studien-Sammlung (sortierte Partie-IDs). */
+export function studyFingerprint(ids) {
+  const text = ids.slice().sort().join("|");
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) {
+    hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(36) + "-" + ids.length.toString(36);
+}
+
 let blobUrls = [];
 
 function revokeBlobs() {
@@ -117,6 +127,7 @@ export function build(games, username) {
         slug,
         name: studyName(title, idx, chunks.length),
         games: chunk.length,
+        fingerprint: studyFingerprint(chunk.map((e) => e.game.id)),
         bytes: new Blob([pgn]).size,
         download: url,
         pgn,
@@ -246,8 +257,10 @@ export async function pruneEmptyChapters(token, studyId) {
   return removed;
 }
 
-/** Alle gebauten Batches als Studien anlegen. */
-export async function importAll(data, token, visibility, progressCb) {
+/** Alle gebauten Batches als Studien anlegen - ohne Doppelungen. */
+export async function importAll(data, token, visibility, progressCb, opts = {}) {
+  const existingNames = opts.existingNames || new Set();
+  const registry = opts.registry || new Map();
   const results = [];
   for (const cat of data.categories) {
     for (const st of cat.studies) {
@@ -255,7 +268,23 @@ export async function importAll(data, token, visibility, progressCb) {
         results.push({ name: st.name, ok: false, error: "PGN fehlt - bitte neu erzeugen." });
         continue;
       }
-      const entry = { name: st.name, games: st.games, ok: false };
+      const known = st.fingerprint ? registry.get(st.fingerprint) : null;
+      if (known && known.url) {
+        const entry = { name: st.name, games: st.games, ok: true, skipped: true,
+          reason: "bereits angelegt", study_id: known.id, url: known.url };
+        results.push(entry);
+        if (progressCb) progressCb(entry);
+        continue;
+      }
+      if (existingNames.has(st.name)) {
+        const entry = { name: st.name, games: st.games, ok: true, skipped: true,
+          reason: "Studie mit diesem Namen existiert bereits auf Lichess" };
+        results.push(entry);
+        if (progressCb) progressCb(entry);
+        continue;
+      }
+      const entry = { name: st.name, games: st.games, ok: false,
+        fingerprint: st.fingerprint || "" };
       try {
         const studyId = await createStudy(token, st.name, visibility);
         entry.study_id = studyId;
@@ -272,4 +301,35 @@ export async function importAll(data, token, visibility, progressCb) {
     }
   }
   return results;
+}
+
+/** Konto-ID zum Token (fuer die Studienliste des eigenen Kontos). */
+export async function accountId(token) {
+  const res = await fetch(`${API}/api/account`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status + " beim Kontoabruf");
+  const data = await res.json();
+  return String(data.id || data.username || "");
+}
+
+/** Namen der vorhandenen Studien eines Kontos (NDJSON von Lichess). */
+export async function listStudyNames(token, username) {
+  const res = await fetch(`${API}/api/study/by/${encodeURIComponent(username)}`, {
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/x-ndjson" },
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status + " beim Abruf der Studien");
+  const text = await res.text();
+  const names = new Set();
+  for (const line of text.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const item = JSON.parse(trimmed);
+      if (item && item.name) names.add(String(item.name));
+    } catch (_) {
+      /* unlesbare Zeile ignorieren */
+    }
+  }
+  return names;
 }

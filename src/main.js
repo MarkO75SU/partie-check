@@ -1,4 +1,5 @@
 /* Partie-Check – Oberflaeche (lokal-first) */
+import { Chess } from "chess.js";
 import { Chessground } from "./vendor/chessground.esm.js";
 import * as db from "./db.js";
 import { handle as localApi, invalidateAll } from "./api.js";
@@ -33,7 +34,7 @@ function activateTab(name) {
   if (name === "elo") loadElo();
   if (name === "vergleich") loadVergleich();
   if (name === "partien") loadGames(true);
-  if (name === "training") { loadTraining(false); loadMissedMates(); pollEngineStatus(); }
+  if (name === "training") { loadTraining(false); loadMissedMates(); loadExercises(); pollEngineStatus(); }
   if (name === "settings") { loadSettings(); loadLocalInfo(); }
   if (name === "engine") loadEngine();
 }
@@ -488,6 +489,45 @@ async function loadTraining(deep) {
   }
 }
 
+// Lichess-Analyseboard fuer eine Chess.com-Partie: PGN wird aus der lokalen DB
+// geholt und als /analysis/pgn/<zuege> geoeffnet. Dadurch bleibt die Partie
+// lokal und ist trotzdem auf Lichess nachspielbar.
+function partieLink(url, label = "Partie") {
+  if (!url) return "";
+  if (String(url).includes("chess.com/game/")) {
+    return '<a href="#" class="lichess-open" data-url="' + esc(url) + '">' +
+      label + " (Lichess)</a>";
+  }
+  return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>";
+}
+
+document.addEventListener("click", async (event) => {
+  const link = event.target.closest("a.lichess-open");
+  if (!link) return;
+  event.preventDefault();
+  const label = link.textContent;
+  link.textContent = "Lade PGN …";
+  try {
+    const r = await api("/api/games/lichess", { method: "POST", body: { url: link.dataset.url } });
+    if (!r.ok) {
+      link.textContent = label;
+      alert(r.error || "Partie konnte nicht geladen werden.");
+      return;
+    }
+    if (r.url_ok) {
+      window.open(r.url, "_blank", "noopener");
+      link.textContent = label;
+    } else {
+      await navigator.clipboard.writeText(r.pgn);
+      window.open("https://lichess.org/import", "_blank", "noopener");
+      link.textContent = "PGN kopiert – einfügen";
+    }
+  } catch (err) {
+    console.error(err);
+    link.textContent = label;
+  }
+});
+
 function renderFindings(container, findings, short) {
   if (!findings || !findings.length) {
     if (!short) container.innerHTML = '<p class="muted">Keine Befunde.</p>';
@@ -501,10 +541,15 @@ function renderFindings(container, findings, short) {
     el.className = "finding";
     let ex = "";
     if (!short && f.examples && f.examples.length) {
-      ex = '<div class="examples">' + f.examples.slice(0, 3).map((e, i) =>
+      const shown = f.examples.slice(0, 6);
+      ex = '<div class="examples">' + shown.map((e, i) =>
         '<div class="ex-board"><div class="board-' + container.id + "-" + f.kind + "-" + i + '"></div>' +
-        '<div class="cap">' + esc(e.detail || "") + ' · <a href="' + esc(e.link) + '" target="_blank" rel="noopener">Partie</a></div></div>'
-      ).join("") + '</div>';
+        '<div class="cap">' + esc(e.detail || "") + " · " + partieLink(e.link) + "</div></div>"
+      ).join("") + '</div>' +
+        (f.count > shown.length
+          ? '<p class="muted small">' + shown.length + " von " + f.count +
+            " Fällen als Beispiel gezeigt.</p>"
+          : "");
     }
     el.innerHTML =
       '<h3>' + esc(f.title) + ' <span class="count">(' + f.count + ')</span></h3>' +
@@ -515,7 +560,7 @@ function renderFindings(container, findings, short) {
   });
   if (!short) {
     list.forEach((f) => {
-      (f.examples || []).slice(0, 3).forEach((e, i) => {
+      (f.examples || []).slice(0, 6).forEach((e, i) => {
         const sel = ".board-" + container.id + "-" + f.kind + "-" + i;
         const el = document.querySelector(sel);
         if (el) {
@@ -569,13 +614,27 @@ function renderImportResult(r) {
     return;
   }
   let html = '<p>' + r.created + ' Studien angelegt' +
+    (r.skipped ? ', ' + r.skipped + ' übersprungen (bereits vorhanden)' : '') +
     (r.failed ? ', ' + r.failed + ' fehlgeschlagen' : '') + '.</p><ul class="export-list">';
   r.studies.forEach((s) => {
-    html += '<li>' + (s.ok
-      ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a> · ' + s.games + ' Partien'
-      : esc(s.name) + ' – <span class="x-red">' + esc(s.error) + '</span>') + '</li>';
+    if (s.ok && s.skipped) {
+      html += '<li>' + esc(s.name) + ' · ' + s.games + ' Partien – <span class="muted">' +
+        esc(s.reason || "bereits vorhanden") + (s.url
+          ? ' (<a href="' + esc(s.url) + '" target="_blank" rel="noopener">öffnen</a>)'
+          : '') + '</span></li>';
+    } else {
+      html += '<li>' + (s.ok
+        ? '<a href="' + esc(s.url) + '" target="_blank" rel="noopener">' + esc(s.name) + '</a> · ' + s.games + ' Partien'
+        : esc(s.name) + ' – <span class="x-red">' + esc(s.error) + '</span>') + '</li>';
+    }
   });
-  box.innerHTML = html + '</ul>';
+  if (!r.remote_checked) {
+    html += '</ul><p class="muted small">Hinweis: Die Studienliste des Kontos war nicht abrufbar; ' +
+      'verglichen wurde nur mit den in diesem Browser bekannten Studien.</p>';
+  } else {
+    html += '</ul>';
+  }
+  box.innerHTML = html;
 }
 
 $("#btn-export-preview").addEventListener("click", async () => {
@@ -695,7 +754,7 @@ function renderMissedMates(reset) {
       (it.color === "white" ? "weiß" : "schwarz") + " gegen " + esc(it.opp || "?") +
       " · " + esc(it.result || "?") + "</div>" +
       '<div class="mm-links"><a href="' + esc(analysis) + '" target="_blank" rel="noopener">Analysieren</a>' +
-      '<a href="' + esc(it.link) + '" target="_blank" rel="noopener">Partie</a></div>';
+      partieLink(it.link) + "</div>";
     grid.appendChild(el);
   });
   next.forEach((it, k) => {
@@ -823,7 +882,7 @@ function renderGames() {
       "<td>" + resultLabel(g) + "</td>" +
       '<td class="subline">' + esc(opening) + "</td>" +
       "<td>" + flagHtml(g.flags) + "</td>" +
-      '<td><a href="' + esc(g.link) + '" target="_blank" rel="noopener">Partie</a></td>' +
+      '<td>' + partieLink(g.link) + "</td>" +
       "</tr>";
   }).join("");
 }
@@ -856,6 +915,151 @@ $("#g-pgn").addEventListener("click", async () => {
   } catch (e) {
     st.textContent = "Fehler: " + e;
   }
+});
+
+/* ---------- Übungen aus eigenen Stellungen ---------- */
+const ex = { items: [], idx: 0, solved: 0, tried: 0, done: false, cg: null, chess: null };
+
+async function loadExercises() {
+  const meta = $("#ex-meta");
+  if (!meta) return;
+  try {
+    const r = await api("/api/training/exercises");
+    if (r.needs_username) {
+      meta.textContent = "Nutzernamen eintragen und Partien laden – dann entstehen hier Übungen.";
+      return;
+    }
+    ex.items = r.items || [];
+    ex.idx = 0;
+    ex.solved = 0;
+    ex.tried = 0;
+    if (!ex.items.length) {
+      meta.textContent = r.eval_count
+        ? "Keine Übungen gefunden: In den bewerteten Stellungen steckt kein Matt und keine " +
+          "klare Gewinnstellung."
+        : "Noch keine Engine-Bewertungen. Starte oben eine Schnell-Analyse – danach gibt es " +
+          "Übungen aus deinen eigenen Partien.";
+      return;
+    }
+    showExercise();
+  } catch (err) {
+    console.error(err);
+    meta.textContent = "Übungen konnten nicht geladen werden.";
+  }
+}
+
+function exFeedback(text, cls) {
+  const el = $("#ex-feedback");
+  el.textContent = text;
+  el.className = "trainer-feedback" + (cls ? " " + cls : "");
+}
+
+function exProgress() {
+  $("#ex-progress").textContent = "Aufgabe " + (ex.idx + 1) + " von " + ex.items.length +
+    " · " + ex.solved + " richtig" + (ex.tried > ex.solved ? " · " + (ex.tried - ex.solved) +
+    " Fehlversuche" : "");
+}
+
+function showExercise() {
+  const item = ex.items[ex.idx];
+  if (!item) return;
+  const board = $("#ex-board");
+  if (ex.cg) {
+    try { ex.cg.destroy(); } catch (_) { /* egal */ }
+    ex.cg = null;
+  }
+  board.innerHTML = "";
+  board.className = "trainer-board";
+  ex.chess = new Chess(item.fen);
+  ex.done = false;
+  const turn = ex.chess.turn() === "w" ? "white" : "black";
+  const dests = new Map();
+  for (const m of ex.chess.moves({ verbose: true })) {
+    if (!dests.has(m.from)) dests.set(m.from, []);
+    dests.get(m.from).push(m.to);
+  }
+  ex.cg = Chessground(board, {
+    fen: item.fen,
+    orientation: turn,
+    coordinates: true,
+    viewOnly: false,
+    movable: {
+      free: false,
+      color: turn,
+      dests,
+      showDests: true,
+      events: { after: onExerciseMove },
+    },
+    draggable: { enabled: true, showGhost: true },
+    selectable: { enabled: true },
+  });
+  const kind = item.kind === "mate" ? "Matt setzen" : "Vorteil halten";
+  $("#ex-meta").innerHTML = "<b>" + esc(kind) + "</b> · " + esc(item.label) +
+    " · " + (turn === "white" ? "Weiß" : "Schwarz") + " am Zug · " + partieLink(item.link, "Partie");
+  exFeedback("", "");
+  exProgress();
+}
+
+function onExerciseMove(orig, dest) {
+  const item = ex.items[ex.idx];
+  if (!item || ex.done) return;
+  let move = null;
+  for (const promo of [undefined, "q", "r", "b", "n"]) {
+    try {
+      move = ex.chess.move({ from: orig, to: dest, promotion: promo });
+    } catch (_) {
+      move = null;
+    }
+    if (move) break;
+  }
+  if (!move) {
+    ex.cg.set({ fen: item.fen });
+    return;
+  }
+  ex.tried += 1;
+  const uci = orig + dest + (move.promotion || "");
+  const best = String(item.uci || "");
+  const sameSquare = best.slice(0, 4) === orig + dest;
+  if (uci === best || (sameSquare && best.length === 4)) {
+    ex.done = true;
+    ex.solved += 1;
+    exFeedback("Richtig – das ist der Engine-Zug (" + move.san + ").", "ok");
+    ex.cg.set({ movable: { color: undefined, dests: new Map() } });
+  } else {
+    ex.chess.undo();
+    exFeedback("Nicht der beste Zug. Noch einmal versuchen oder die Lösung zeigen.", "bad");
+    setTimeout(() => {
+      if (!ex.done) ex.cg.set({ fen: item.fen });
+    }, 450);
+  }
+  exProgress();
+}
+
+function showExerciseSolution() {
+  const item = ex.items[ex.idx];
+  if (!item || ex.done) return;
+  const best = String(item.uci || "");
+  const from = best.slice(0, 2);
+  const to = best.slice(2, 4);
+  const promo = best[4] || "q";
+  let san = best;
+  try {
+    const probe = new Chess(item.fen);
+    const mv = probe.move({ from, to, promotion: promo });
+    if (mv) san = mv.san;
+  } catch (_) { /* egal */ }
+  ex.done = true;
+  exFeedback("Lösung: " + san + " – dieser Zug hält die Stellung.", "info");
+  ex.cg.set({ movable: { color: undefined, dests: new Map() } });
+  try { ex.cg.move(from, to); } catch (_) { /* egal */ }
+  exProgress();
+}
+
+$("#btn-ex-show").addEventListener("click", showExerciseSolution);
+$("#btn-ex-next").addEventListener("click", () => {
+  if (!ex.items.length) return;
+  ex.idx = (ex.idx + 1) % ex.items.length;
+  showExercise();
 });
 
 /* ---------- Engine ---------- */

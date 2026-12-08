@@ -7,7 +7,7 @@
  * Stockfish-WASM.
  */
 import { compare } from "./analyse.js";
-import { clearReplayCache, missedMates, replayCached, runPass1, runPass2, warmReplay } from "./detectors.js";
+import { clearReplayCache, engineHits, missedMates, replayCached, runPass1, runPass2, sanToUci, warmReplay } from "./detectors.js";
 import { estimate, filterGames, simulate } from "./elo.js";
 import { engine, collectFens } from "./engine.js";
 import * as exportMod from "./export.js";
@@ -22,9 +22,11 @@ const cache = {
   games: null,
   state: null,
   signature: null,
+  replaySig: null,
   pass1: null,
   exportData: null,
   missed: null,
+  exercises: null,
   warmed: false,
 };
 
@@ -36,22 +38,30 @@ export function getReplayState() {
 }
 
 /** Replay-Cache einmalig fuellen; danach sind alle Auswertungen schnelle Map-Zugriffe. */
+let warming = null;
+
 async function ensureReplay(games) {
   if (cache.warmed) return;
+  if (warming) return warming; // laufenden Durchgang nicht ein zweites Mal starten
   replayState.state = "running";
   replayState.done = 0;
   replayState.total = games.length;
-  try {
-    await warmReplay(games, (done, total) => {
-      replayState.done = done;
-      replayState.total = total;
-    });
-    replayState.state = "done";
-    cache.warmed = true;
-  } catch (err) {
-    replayState.state = "error";
-    throw err;
-  }
+  warming = (async () => {
+    try {
+      await warmReplay(games, (done, total) => {
+        replayState.done = done;
+        replayState.total = total;
+      });
+      replayState.state = "done";
+      cache.warmed = true;
+    } catch (err) {
+      replayState.state = "error";
+      throw err;
+    } finally {
+      warming = null;
+    }
+  })();
+  return warming;
 }
 
 function dataState() {
@@ -70,22 +80,43 @@ function settingsSignature() {
 function cachedGames() {
   const state = dataState();
   const signature = settingsSignature();
+  const replaySig = replaySignature();
   if (cache.state !== state) {
     cache.games = db.getGames();
     cache.pass1 = null;
     cache.exportData = null;
     cache.missed = null;
+    cache.exercises = null;
     cache.warmed = false;
     cache.state = state;
     cache.signature = signature;
-  } else if (cache.signature !== signature) {
-    cache.pass1 = null;
-    cache.exportData = null;
-    cache.missed = null;
-    cache.warmed = false;
+    cache.replaySig = replaySig;
+  } else {
+    // Nur Aenderungen, die das Nachspielen wirklich beeinflussen, verwerfen
+    // den Replay-Cache (z. B. Nutzername oder Zeitkontroll-Filter).
+    if (cache.replaySig !== replaySig) {
+      cache.pass1 = null;
+      cache.exportData = null;
+      cache.missed = null;
+      cache.exercises = null;
+      cache.warmed = false;
+      clearReplayCache();
+      cache.replaySig = replaySig;
+    } else if (cache.signature !== signature) {
+      cache.pass1 = null;
+      cache.exportData = null;
+      cache.missed = null;
+      cache.exercises = null;
+    }
     cache.signature = signature;
   }
   return cache.games;
+}
+
+/** Einstellungen, die das Partie-Nachspielen beeinflussen. */
+function replaySignature() {
+  const s = db.getAllSettings();
+  return [s.username, s.username_lichess, s.username_chesscom, s.lichess_tc].join("|");
 }
 
 function username() {
@@ -109,8 +140,22 @@ export function invalidateAll() {
   cache.pass1 = null;
   cache.exportData = null;
   cache.missed = null;
+  cache.exercises = null;
   cache.warmed = false;
   clearReplayCache();
+}
+
+/**
+ * Nur die abgeleiteten Ergebnisse verwerfen, den Replay-Cache behalten.
+ * Wird nach Einstellungsaenderungen benutzt, damit nicht 3000 Partien erneut
+ * nachgespielt werden, obwohl sich an den Partien nichts geaendert hat.
+ */
+export function invalidateDerived() {
+  cache.pass1 = null;
+  cache.exportData = null;
+  cache.missed = null;
+  cache.exercises = null;
+  cache.signature = null;
 }
 
 function stats() {
@@ -170,9 +215,26 @@ function rememberStudies(studies) {
       id,
       name: s.name || old.name || "",
       url: s.url || old.url || "",
+      fingerprint: s.fingerprint || old.fingerprint || "",
+      games: s.games ?? old.games ?? null,
+      created_at: old.created_at || Date.now(),
     };
   }
   db.setSetting("lichess_studies", JSON.stringify(Object.values(known)));
+}
+
+/** Bereits angelegte Studien: Fingerabdruck -> Eintrag. */
+function knownStudyRegistry() {
+  const raw = db.getAllSettings().lichess_studies || "[]";
+  const map = new Map();
+  try {
+    for (const s of JSON.parse(raw)) {
+      if (s && s.fingerprint && s.url) map.set(s.fingerprint, s);
+    }
+  } catch (_) {
+    /* unlesbar -> leer */
+  }
+  return map;
 }
 
 const STUDY_ID_RE = /^[A-Za-z0-9]{8}$/;
@@ -326,6 +388,21 @@ export async function handle(path, opts = {}) {
   if (route === "/api/games/pgn" && method === "POST") {
     return pgnForGames(new URLSearchParams(body.filters || {}));
   }
+  if (route === "/api/games/lichess" && method === "POST") {
+    const raw = String(body.url || body.id || "");
+    const key = raw.split("/").filter(Boolean).pop() || "";
+    const games = cachedGames();
+    const game = games.find((g) => g.id === body.id) ||
+      games.find((g) => g.source === "chesscom" && g.id.endsWith(key));
+    if (!game) return { ok: false, error: "Partie nicht gefunden." };
+    const pgn = String(game.pgn || "");
+    if (!pgn) return { ok: false, error: "Für diese Partie ist kein PGN gespeichert." };
+    // Kopfzeilen weg: kuerzere URL, Lichess braucht nur die Zuege.
+    const moves = pgn.replace(/\[[^\]]*\]\s*/g, "").trim().replace(/\s+/g, " ");
+    const url = "https://lichess.org/analysis/pgn/" + encodeURIComponent(moves);
+    return { ok: true, url, url_ok: url.length <= 8000, pgn: moves,
+      source: game.source, game_id: game.id };
+  }
   if (route === "/api/stats") {
     return stats();
   }
@@ -406,6 +483,39 @@ export async function handle(path, opts = {}) {
     return { total: items.length, by_mate_in: byIn, items,
       eval_count: db.evalCount() };
   }
+  if (route === "/api/training/exercises") {
+    if (!hasUsername()) return { items: [], needs_username: true };
+    const settings = db.getAllSettings();
+    const games = filterGames(cachedGames(), settings);
+    await ensureReplay(games);
+    const evals = db.loadAllEvals();
+    const { missed, squandered } = engineHits(games, username(), evals);
+    const seen = new Set();
+    const items = [];
+    for (const m of missed) {
+      const uci = sanToUci(m.fen, m.san);
+      if (!uci || seen.has(m.fen)) continue;
+      seen.add(m.fen);
+      items.push({
+        fen: m.fen, uci, kind: "mate",
+        label: "Matt in " + m.mate_in,
+        played: m.played_san || "",
+        link: m.link,
+      });
+    }
+    for (const s of squandered) {
+      const e = evals.get(s.fen);
+      if (!e || !e.best_uci || seen.has(s.fen)) continue;
+      seen.add(s.fen);
+      items.push({
+        fen: s.fen, uci: e.best_uci, kind: "win",
+        label: "Gewinnstellung halten",
+        played: "",
+        link: s.link,
+      });
+    }
+    return { items: items.slice(0, 80), total: items.length, eval_count: evals.size };
+  }
 
   /* ------------------------------------------------------ Lichess-Export */
   if (route === "/api/export/lichess" && method === "GET") {
@@ -428,14 +538,32 @@ export async function handle(path, opts = {}) {
     }
     let visibility = String(body.visibility || settings.study_visibility || "unlisted").trim();
     if (!["public", "unlisted", "private"].includes(visibility)) visibility = "unlisted";
-    const results = await exportMod.importAll(exportPayload(), tok, visibility);
+    // Doppelungen vermeiden: lokal bekannte Studien (Fingerabdruck) und - soweit
+    // abrufbar - die bereits vorhandenen Studien des Kontos.
+    const registry = knownStudyRegistry();
+    let existingNames = new Set();
+    let remoteChecked = false;
+    try {
+      const account = await exportMod.accountId(tok);
+      if (account) {
+        existingNames = await exportMod.listStudyNames(tok, account);
+        remoteChecked = true;
+      }
+    } catch (_) {
+      /* Liste ist optional: ohne sie greift nur der lokale Abgleich */
+    }
+    const results = await exportMod.importAll(exportPayload(), tok, visibility, null, {
+      existingNames, registry,
+    });
     rememberStudies(results);
     return {
       ok: true,
       visibility,
       token_source: source,
+      remote_checked: remoteChecked,
       studies: results,
-      created: results.filter((r) => r.ok).length,
+      created: results.filter((r) => r.ok && !r.skipped).length,
+      skipped: results.filter((r) => r.skipped).length,
       failed: results.filter((r) => !r.ok).length,
     };
   }
