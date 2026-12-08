@@ -859,6 +859,23 @@ $("#g-pgn").addEventListener("click", async () => {
 });
 
 /* ---------- Engine ---------- */
+let engineMode = null;
+
+/** Laufenden Modus an den beiden Analyse-Knöpfen sichtbar machen. */
+function setEngineButtons(mode) {
+  engineMode = mode;
+  const quick = $("#btn-quick");
+  const deep = $("#btn-deep");
+  if (!quick || !deep) return;
+  const running = Boolean(mode);
+  quick.classList.toggle("is-running", mode === "quick");
+  deep.classList.toggle("is-running", mode === "deep");
+  quick.disabled = running;
+  deep.disabled = running;
+  quick.textContent = mode === "quick" ? "Schnell-Analyse läuft …" : "Schnell-Analyse";
+  deep.textContent = mode === "deep" ? "Tiefe Analyse läuft …" : "Tiefe Analyse";
+}
+
 function renderCustomEngine(custom) {
   const el = $("#engine-custom-status");
   if (!el) return;
@@ -878,6 +895,19 @@ async function loadEngine() {
   $("#engine-seconds").value = s.engine_seconds;
   $("#engine-hash").value = s.engine_hash;
   $("#engine-threads").value = s.engine_threads;
+  try {
+    const info = await api("/api/local/info");
+    const el = $("#engine-cache-info");
+    if (el) {
+      el.textContent = info.evals
+        ? "Engine-Cache: " + info.evals + " Stellungen sind bereits bewertet und gespeichert " +
+          "(in der Datenbank, also inklusive Backup). Ein neuer Lauf prüft nur, was noch fehlt."
+        : "Engine-Cache ist leer. Beim ersten Lauf werden nur neue Stellungen bewertet – danach " +
+          "findet die App sie in der Datenbank wieder.";
+    }
+  } catch (e) {
+    console.error(e);
+  }
   try {
     const custom = await api("/api/engine/custom");
     $("#engine-source").value = custom.source === "custom" ? "custom" : "builtin";
@@ -982,6 +1012,7 @@ $("#btn-deep").addEventListener("click", () => runAnalysis("deep"));
 $("#btn-stop-eng").addEventListener("click", async () => {
   stopEnginePoll();
   const r = await api("/api/engine/stop", { method: "POST" });
+  setEngineButtons(null);
   $("#engine-progress").textContent = "Analyse abgebrochen (" + r.dropped + " Stellungen verworfen).";
 });
 
@@ -995,19 +1026,22 @@ function fmtDur(sec) {
 
 async function runAnalysis(mode) {
   $("#engine-progress").textContent = "Sammle Stellungen … (kann einige Sekunden dauern)";
+  setEngineButtons(mode);
   const r = await api("/api/engine/analyze", { method: "POST", body: { mode } });
   if (!r.ok) {
+    setEngineButtons(null);
     $("#engine-progress").textContent = "";
     alert(r.error);
     return;
   }
   if (!r.queued) {
+    setEngineButtons(null);
     $("#engine-progress").textContent = "Alles bereits analysiert – keine neuen Stellungen.";
     loadTraining(false);
     loadDashboard();
     return;
   }
-  $("#engine-progress").textContent = "Analysiere… " + r.queued + " Stellungen";
+  $("#engine-progress").textContent = "Analysiere … " + r.queued + " Stellungen";
   pollEngineStatus();
 }
 
@@ -1033,12 +1067,14 @@ async function pollEngineStatus() {
       return;
     }
     if (s.state === "running") {
+      if (!engineMode && s.mode) setEngineButtons(s.mode);
       $("#engine-progress").textContent = "Analysiere… " + s.done + " / " + s.total +
         (s.eta_s ? " (" + fmtDur(s.eta_s) + " übrig)" : "");
       return;
     }
     active = false;
     stopEnginePoll();
+    setEngineButtons(null);
     if (s.state === "error") {
       $("#engine-progress").textContent = "Fehler: " + s.message;
     } else if (s.state === "done" && s.done > 0 && s.message !== "Analyse abgebrochen") {

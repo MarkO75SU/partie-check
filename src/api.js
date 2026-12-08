@@ -481,7 +481,7 @@ export async function handle(path, opts = {}) {
     const games = filterGames(cachedGames(), settings);
     await ensureReplay(games);
     const fens = collectFens(games, name, body.mode || "quick");
-    const queued = engine.analyze(fens);
+    const queued = engine.analyze(fens, body.mode || "quick");
     return { ok: true, queued, status: engine.getStatus() };
   }
   if (route === "/api/engine/stop" && method === "POST") {

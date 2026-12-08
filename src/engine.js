@@ -85,6 +85,7 @@ class EngineService {
     this.blobUrls = [];
     this.source = "builtin";
     this.customName = "";
+    this.mode = null;
   }
 
   /* ----------------------------------------------------------- Worker */
@@ -239,6 +240,7 @@ class EngineService {
     return {
       ...this.status,
       eta_s: this._eta(),
+      mode: this.mode || null,
       engine: this.uciName || (this.source === "custom"
         ? (this.customName || "Eigene Engine")
         : "Stockfish (WASM)"),
@@ -271,7 +273,8 @@ class EngineService {
   }
 
   /** Noch nicht analysierte Stellungen einreihen; liefert Anzahl. */
-  analyze(fens) {
+  analyze(fens, mode = null) {
+    this.mode = mode;
     const uniq = [...new Set(fens)];
     const pending = uniq.filter((fen) => !db.hasEval(fen));
     if (!pending.length) {

@@ -200,6 +200,14 @@ select, input[type=text], input[type=number] {
 .btn:hover { filter: brightness(1.08); }
 .btn-secondary { background: var(--card); border: 1px solid var(--border); color: var(--text); font-weight: 500; }
 .btn:disabled { opacity: .5; cursor: default; }
+/* Laufende Engine-Analyse: der gestartete Modus bleibt farbig sichtbar. */
+.btn.is-running,
+.btn.is-running:disabled {
+  background: var(--accent);
+  border-color: transparent;
+  color: #fff;
+  opacity: 1;
+}
 
 .muted { color: var(--muted); font-size: 13px; }
 .small { font-size: 12px; }
