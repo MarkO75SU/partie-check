@@ -643,6 +643,98 @@ Die vollständige Liste mit Methoden und Zweck steht in §7.8. Gruppiert:
 - Keine Autorisierung: Wer die Seite im Browser hat, kann alle Routen aufrufen. Das ist
   beabsichtigt – die Daten gehören dem Nutzer.
 
+### 7.10 Externe APIs: Lichess und Chess.com
+
+Die App spricht mit genau zwei Fremd-APIs. Beide sind öffentlich, beide erlauben CORS
+(`Access-Control-Allow-Origin: *`), beide werden direkt aus dem Browser gerufen.
+
+#### Lichess (`https://lichess.org`)
+
+| Zweck | Aufruf | Auth |
+|---|---|---|
+| Profil / Rapid-Rating | `GET /api/user/{username}` | nein |
+| Partien als PGN | `GET /api/games/user/{username}?rated=true&moves=true&clocks=true&opening=true&since=…&until=…` | optional |
+| Konto-ID zum Token | `GET /api/account` | Bearer |
+| Token prüfen | `POST /api/token/test` (Body: Token als Text) | Bearer |
+| Studie anlegen | `POST /api/study` (Formular: `name`, `visibility`) | Bearer, `study:write` |
+| PGN in Studie | `POST /api/study/{id}/import-pgn` (Formular: `pgn`) | Bearer, `study:write` |
+| Studie lesen | `GET /api/study/{id}.pgn` | Bearer |
+| Kapitel löschen | `DELETE /api/study/{id}/{chapterId}` | Bearer, `study:write` |
+| Studien eines Kontos | `GET /api/study/by/{username}` (NDJSON) | Bearer |
+
+**Parameter des Partien-Endpunkts** (wir setzen nur diese): `rated=true` (nur gewertete),
+`moves=true` (Züge mitschicken), `clocks=true` (Uhrzeiten als Kommentar), `opening=true`
+(Eröffnungsnamen), `since`/`until` als Unix-Sekunden für Monatsblöcke. Weitere mögliche
+Parameter (nicht genutzt): `max`, `perfType`, `color`, `vs`, `analysed`, `evals`, `accuracy`,
+`ongoing`, `split`.
+
+**Antwortformat:** PGN-Text (mehrere Partien hintereinander). Deshalb zerlegt
+`splitPgnStream` den Text an den `[Event …]`-Kopfzeilen. Alternativ liefert Lichess NDJSON –
+wir nutzen PGN, weil wir es ohnehin speichern.
+
+**Header, die wir auswerten:** `White`, `Black`, `WhiteElo`, `BlackElo`, `Result`,
+`TimeControl`, `UTCDate`/`UTCTime`, `Termination`, `ECO`, `Opening`, `Event`
+(„Rated Blitz game" → Zeitklasse).
+
+**Autorisierung:** Ohne Token liest die App nur öffentliche Partien. Der Token ist nur für
+Studien nötig (Scope `study:write`) und wird ausschließlich an `lichess.org` geschickt.
+
+**Grenzen:** 429 mit `Retry-After`; Lichess bittet um zurückhaltende Nutzung. Unsere
+`get()`-Funktion versucht es zweimal, wartet bei 429 die angegebene Zeit (max. 30 s) und bricht
+eine Anfrage nach 90 s ab.
+
+#### Chess.com (Published-Data API, `https://api.chess.com/pub`)
+
+| Zweck | Aufruf |
+|---|---|
+| Profil | `GET /player/{username}` |
+| Statistiken | `GET /player/{username}/stats` → `chess_rapid.last.rating` |
+| Archivliste | `GET /player/{username}/games/archives` → `{ archives: [url, …] }` |
+| Monatsdatei | `GET` auf eine der Archiv-URLs |
+
+**Antwort der Monatsdatei:** `{ games: [ … ] }`, je Partie u. a.
+
+```json
+{
+  "uuid": "7f0e9b30-…",
+  "url": "https://www.chess.com/game/live/7f0e9b30-…",
+  "pgn": "[Event \"Live Chess\"] …",
+  "time_control": 600,
+  "time_class": "rapid",
+  "end_time": 1734280000,
+  "rated": true,
+  "white": { "username": "…", "rating": 572, "result": "win" },
+  "black": { "username": "…", "rating": 597, "result": "resigned" }
+}
+```
+
+**Header, die wir auswerten:** `White`, `Black`, `WhiteElo`, `BlackElo`, `Result`,
+`ECO`, `ECOUrl` (daraus der Eröffnungsname, weil Chess.com keinen `Opening`-Tag schreibt),
+`Termination`. Die Zeitklasse kommt aus dem JSON-Feld `time_class`, die Zeitkontrolle aus
+`time_control` (Sekunden).
+
+**Kein Schlüssel, keine Anmeldung.** Wir laden sequenziell mit 600 ms Pause zwischen den
+Archiven, um nicht aufzufallen; es gibt kein dokumentiertes Kontingent, aber Drosselung ist
+möglich.
+
+#### Was die App daraus macht
+
+| Plattform | Blöcke | Fortschritt | Besonderheit |
+|---|---|---|---|
+| Lichess | Monate ab der letzten gespeicherten Partie (höchstens 24 zurück) | „Block 3/12" | PGN-Stream, alle Zeitklassen |
+| Chess.com | Archiv-URLs der Reihe nach | „Archiv 5/14" | JSON, alle `time_class`-Werte |
+
+Beide speichern nach jedem Block (`db.flush()`), sodass ein Abbruch nichts verliert. Partien
+ohne eigenes Vorkommen (Nutzername nicht in Weiß/Schwarz) werden verworfen.
+
+#### Offizielle Dokumentation
+
+- Lichess: <https://lichess.org/api> (Abschnitte „Games", „Studies", „OAuth")
+- Chess.com: <https://www.chess.com/news/view/published-data-api>
+
+Beide Anbieter können ihre APIs ändern. Ändert sich ein Format, schlägt es zuerst im
+`fetcher.js` auf – dort stehen die Header- und Feldnamen an genau einer Stelle.
+
 ---
 
 # 8. Betrieb
