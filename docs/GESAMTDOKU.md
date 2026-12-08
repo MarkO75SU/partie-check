@@ -648,6 +648,15 @@ Die vollständige Liste mit Methoden und Zweck steht in §7.8. Gruppiert:
 Die App spricht mit genau zwei Fremd-APIs. Beide sind öffentlich, beide erlauben CORS
 (`Access-Control-Allow-Origin: *`), beide werden direkt aus dem Browser gerufen.
 
+| | Lichess | Chess.com |
+|---|---|---|
+| Basis | `https://lichess.org` | `https://api.chess.com/pub` |
+| Schlüssel nötig? | nein für Partien, ja (Bearer) für Studien | nein |
+| CORS | ja (`*`) | ja (`*`) |
+| Antwortformat Partien | PGN-Text | JSON mit PGN-Feld |
+| Drosselung | 429 + `Retry-After` | inoffiziell, wir warten 600 ms |
+| Offizielle Doku | <https://lichess.org/api> | <https://www.chess.com/news/view/published-data-api> |
+
 #### Lichess (`https://lichess.org`)
 
 | Zweck | Aufruf | Auth |
