@@ -9,143 +9,103 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0c0e12">
+<link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/landing.css">
 </head>
 <body>
 
-<header class="bar">
-  <a class="brand" href="/"><span class="mark">♞</span> Partie-Check</a>
-  <a class="go" href="/app.html">App öffnen</a>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">♞</span>
+    <div>
+      <h1>Partie-Check</h1>
+      <p class="sub">Lichess + Chess.com auswerten · FIDE-Elo schätzen · alles bleibt in deinem Browser</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <a class="btn" href="/app.html">App öffnen</a>
+  </div>
 </header>
 
 <main>
-
   <section class="hero">
-    <div class="hero-text">
-      <h1>Deine Partien,<br>ernst genommen.</h1>
-      <p class="sub">Lichess und Chess.com in einer Auswertung: Form, wiederkehrende Fehler,
-        FIDE-Elo und DWZ. Läuft im Browser, ohne Konto.</p>
-      <div class="actions">
-        <a class="btn" href="/app.html">App öffnen</a>
-        <a class="quiet" href="/app.html#methodik">Wie sie rechnet</a>
-      </div>
-      <ul class="facts">
-        <li>kostenlos</li>
-        <li>keine Anmeldung</li>
-        <li>Daten bleiben lokal</li>
-      </ul>
-    </div>
-
-    <div class="hero-board" aria-hidden="true">
-      <div class="eval"><span class="eval-fill"></span></div>
-      <div class="board">
-        <span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"><i class="w">♚</i></span><span class="sq light"></span>
-        <span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="b">♟</i></span><span class="sq dark"><i class="b">♟</i></span><span class="sq light"><i class="b">♟</i></span><span class="sq dark"><i class="b">♟</i></span>
-        <span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span>
-        <span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="w">♗</i></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span>
-        <span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="b">♞</i></span><span class="sq dark"></span><span class="sq light"></span>
-        <span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"><i class="b">♞</i></span>
-        <span class="sq dark"></span><span class="sq light"><i class="w">♙</i></span><span class="sq dark"><i class="w">♙</i></span><span class="sq light"><i class="w">♙</i></span><span class="sq dark"></span><span class="sq light"><i class="w">♙</i></span><span class="sq dark"><i class="w">♙</i></span><span class="sq light"><i class="w">♙</i></span>
-        <span class="sq light"><i class="w">♖</i></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="w">♔</i></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"><i class="w">♖</i></span>
-      </div>
-      <p class="board-cap">+1,7 · deine Stellung</p>
+    <h1>Deine Partien, ernst genommen.</h1>
+    <p class="lead">Form, Gegnerstärke und wiederkehrende Fehler aus beiden Plattformen – dazu eine
+      FIDE- und DWZ-Schätzung. Läuft im Browser, ohne Konto.</p>
+    <div class="row hero-row">
+      <a class="btn" href="/app.html">App öffnen</a>
+      <a class="btn btn-secondary" href="/app.html#methodik">Wie sie rechnet</a>
     </div>
   </section>
 
-  <section class="sheet" aria-label="Beispiel eines ausgewerteten Partiebogens">
-    <div class="sheet-head">
-      <span>Partiebogen</span>
-      <span class="sheet-sub">Beispiel</span>
+  <div class="cards hero-cards">
+    <div class="card">
+      <div class="card-label">Plattformen</div>
+      <div class="card-value">2</div>
+      <div class="card-note">Lichess und Chess.com in einer Auswertung</div>
     </div>
-    <div class="sheet-body">
-      <ol class="moves">
-        <li><b>e4</b> e5 <em>ruhig, 54 %</em></li>
-        <li><b>Nf3</b> Nc6 <em>Buch</em></li>
-        <li><b>Bb5</b> a6 <em>−0,8 Bauer</em></li>
-        <li><b>Ba4</b> Nf6 <em>Engine 12</em></li>
-        <li><b>O-O</b> Be7 <em>+0,4</em></li>
-      </ol>
-      <aside class="notes">
-        <p class="notes-title">Was die App daraus macht</p>
-        <ul>
-          <li><span class="dot ok"></span>Eröffnung mit 54 % Punktequote</li>
-          <li><span class="dot warn"></span>hängende Figur erkannt</li>
-          <li><span class="dot ok"></span>Gewinnstellung gehalten</li>
-        </ul>
-        <p class="notes-foot">Figurensicherheit, K+X-Mattsetzen, Zeitverlust, verpasste Matts.</p>
-      </aside>
+    <div class="card">
+      <div class="card-label">Wertungen</div>
+      <div class="card-value">FIDE · DWZ</div>
+      <div class="card-note">nach den Regeln simuliert, nicht aus einer Tabelle</div>
     </div>
-  </section>
+    <div class="card">
+      <div class="card-label">Server</div>
+      <div class="card-value">0</div>
+      <div class="card-note">keine Konten, kein Upload, kein Tracking</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Export</div>
+      <div class="card-value">PGN</div>
+      <div class="card-note">Befunde als Lichess-Studie nachspielen</div>
+    </div>
+  </div>
 
-  <section class="views">
-    <article class="view">
-      <svg viewBox="0 0 220 90" class="spark" aria-hidden="true">
-        <polyline points="0,72 24,66 48,70 72,58 96,54 120,44 144,48 168,34 192,30 220,26"
-                  fill="none" stroke="#d8b25a" stroke-width="2.5" stroke-linejoin="round"/>
-        <polyline points="0,64 24,62 48,58 72,56 96,50 120,46 144,42 168,38 192,36 220,30"
-                  fill="none" stroke="#4fbf8b" stroke-width="1.5" stroke-dasharray="4 4"/>
-      </svg>
-      <h2>Verlauf statt Tabelle</h2>
-      <p>Jede Partie zählt, Rating und Form über die Zeit.</p>
-    </article>
-
-    <article class="view">
-      <div class="bars" aria-hidden="true">
-        <span style="--h:42%"></span><span style="--h:64%"></span><span style="--h:28%"></span>
-        <span style="--h:76%"></span><span style="--h:52%"></span><span style="--h:88%"></span>
-        <span style="--h:36%"></span>
+  <div class="section">
+    <h2>Was sie macht</h2>
+    <div class="cards three">
+      <div class="card">
+        <div class="card-label">Verlauf</div>
+        <div class="card-note">Rating und Form über die Zeit, getrennt je Plattform.</div>
       </div>
-      <h2>Gegner nach Stärke</h2>
-      <p>Wo du gegen Stärkere gewinnst – und wo du abgibst.</p>
-    </article>
+      <div class="card">
+        <div class="card-label">Befunde</div>
+        <div class="card-note">Hängende Figuren, Mattsetzen, Zeitverlust, verpasste Matts.</div>
+      </div>
+      <div class="card">
+        <div class="card-label">Üben</div>
+        <div class="card-note">Auffällige Partien als Studie nach Lichess, dort nachspielen.</div>
+      </div>
+    </div>
+  </div>
 
-    <article class="view">
-      <div class="ratio" aria-hidden="true"><span></span></div>
-      <h2>FIDE und DWZ</h2>
-      <p>Simuliert nach den Regeln, nicht aus einer Tabelle.</p>
-    </article>
-  </section>
-
-  <section class="steps">
-    <ol>
-      <li><span>1</span>Namen eintragen, Partien laden oder <code>fide.db</code> importieren.</li>
-      <li><span>2</span>Auswertung ansehen, Engine über die auffälligen Stellungen laufen lassen.</li>
-      <li><span>3</span>Befunde als Lichess-Studie exportieren und dort nachspielen.</li>
+  <div class="section">
+    <h2>In drei Schritten</h2>
+    <ol class="steps-plain">
+      <li>Namen eintragen, Partien laden oder <code>fide.db</code> importieren.</li>
+      <li>Auswertung ansehen, Engine über die auffälligen Stellungen laufen lassen.</li>
+      <li>Befunde exportieren und auf Lichess nachspielen.</li>
     </ol>
-  </section>
+  </div>
 
-  <section class="privacy">
-    <h2>Alles auf deinem Gerät</h2>
-    <p>Partien, Einstellungen und Engine-Cache liegen in deinem Browser. Kein Server, kein
-      Konto, kein Upload.</p>
-    <ul>
-      <li>Backup als Datei</li>
-      <li>kein Tracking</li>
-      <li>keine externen Schriften</li>
-    </ul>
-  </section>
+  <div class="section">
+    <h2>Bewusst nicht</h2>
+    <p class="muted">Game-Review-Ersatz, Trainingsplattform, offizielles FIDE-Rating.</p>
+  </div>
 
-  <section class="limits">
-    <p><span class="limits-label">Bewusst nicht:</span> Game-Review-Ersatz, Trainingsplattform,
-      offizielles FIDE-Rating.</p>
-  </section>
-
-  <section class="end">
-    <a class="btn big" href="/app.html">Partie-Check öffnen</a>
-  </section>
-
+  <div class="hint-box">
+    <b>Lokal-first:</b> Partien, Einstellungen und Engine-Cache liegen in deinem Browser.
+    Backup als Datei, jederzeit importierbar. Keine externen Schriften, keine Werbung.
+  </div>
 </main>
 
-<footer class="foot">
-  <span><span class="mark small">♞</span> Partie-Check · Hobbyprojekt, nicht kommerziell</span>
-  <nav>
-    <a href="/app.html#methodik">Methodik</a>
-    <a href="/app.html#faq">FAQ</a>
-    <a href="/app.html#legal">Impressum &amp; Datenschutz</a>
-    <a href="https://github.com/MarkO75SU/partie-check" target="_blank" rel="noopener">Quellcode</a>
-  </nav>
-  <p class="fine">FIDE-Elo ist eine Schätzung, keine offizielle Wertung. Keine Verbindung zur
-    FIDE, zu Lichess oder Chess.com.</p>
+<footer class="footer">
+  <span>Partie-Check · Hobbyprojekt, nicht kommerziell</span>
+  <a href="/app.html#methodik">Methodik</a>
+  <a href="/app.html#faq">FAQ</a>
+  <a href="/app.html#legal">Impressum &amp; Datenschutz</a>
+  <a href="https://github.com/MarkO75SU/partie-check" target="_blank" rel="noopener">Quellcode</a>
+  <span>FIDE-Elo ist eine Schätzung, keine offizielle Wertung.</span>
 </footer>
 
 </body>
