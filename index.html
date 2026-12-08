@@ -3,26 +3,26 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Partie-Check – Lichess und Chess.com auswerten</title>
-<meta name="description" content="Partie-Check wertet deine Lichess- und Chess.com-Partien aus: Form, Gegnerstärke, Fehler, FIDE-Elo und DWZ. Im Browser, ohne Konto, ohne Upload.">
+<title>Partie-Check – warum du nicht besser wirst</title>
+<meta name="description" content="Partie-Check liest deine Lichess- und Chess.com-Partien und zeigt, wo du Punkte liegen lässt – und was deine Online-Zahl in FIDE und DWZ bedeutet. Lokal im Browser.">
 <link rel="canonical" href="https://partie-check.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Partie-Check">
-<meta property="og:title" content="Partie-Check – Lichess und Chess.com auswerten">
-<meta property="og:description" content="Form, Gegnerstärke und wiederkehrende Fehler aus beiden Plattformen, dazu FIDE- und DWZ-Schätzung. Läuft im Browser, ohne Konto.">
+<meta property="og:title" content="Partie-Check – warum du nicht besser wirst">
+<meta property="og:description" content="Deine Lichess- und Chess.com-Partien analysiert: Muster, verpasste Matts, Trend – und die FIDE-/DWZ-Schätzung.">
 <meta property="og:url" content="https://partie-check.vercel.app/">
 <meta property="og:image" content="https://partie-check.vercel.app/og-image.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:locale" content="de_DE">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Partie-Check – Lichess und Chess.com auswerten">
-<meta name="twitter:description" content="Form, Gegnerstärke, Fehler, FIDE- und DWZ-Schätzung – lokal im Browser.">
+<meta name="twitter:title" content="Partie-Check – warum du nicht besser wirst">
+<meta name="twitter:description" content="Muster in deinen Partien, verpasste Matts, Trend und FIDE-/DWZ-Schätzung – lokal im Browser.">
 <meta name="twitter:image" content="https://partie-check.vercel.app/og-image.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0c0e12">
+<meta name="theme-color" content="#0f1115">
 <link rel="manifest" href="/manifest.webmanifest">
 <script type="application/ld+json">
 {
@@ -33,7 +33,7 @@
   "applicationCategory": "SportsApplication",
   "operatingSystem": "Web",
   "inLanguage": "de",
-  "description": "Wertet Lichess- und Chess.com-Partien im Browser aus: Form, Gegnerstärke, Trainingsbefunde, FIDE-Elo- und DWZ-Schätzung. Ohne Konto, ohne Upload.",
+  "description": "Wertet Lichess- und Chess.com-Partien im Browser aus: Muster, verpasste Matts, Form, FIDE- und DWZ-Schätzung. Ohne Konto, ohne Upload.",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
   "isAccessibleForFree": true,
   "license": "https://www.gnu.org/licenses/gpl-3.0.html",
@@ -61,74 +61,79 @@
 
 <main>
   <section class="hero">
-    <h1>Deine Partien, ernst genommen.</h1>
-    <p class="lead">Form, Gegnerstärke und wiederkehrende Fehler aus beiden Plattformen – dazu eine
-      FIDE- und DWZ-Schätzung. Läuft im Browser, ohne Konto.</p>
-    <div class="row hero-row">
-      <a class="btn" href="/app.html">App öffnen</a>
-      <a class="btn btn-secondary" href="/app.html#methodik">Wie sie rechnet</a>
+    <div class="hero-copy">
+      <h1 class="hero-title">Endlich wissen, warum du nicht besser wirst.</h1>
+      <p class="lead">Partie-Check liest deine Partien von Lichess und Chess.com und zeigt dir, wo
+        du Punkte liegen lässt – nicht als Zug-für-Zug-Kommentar, sondern als Muster über hunderte
+        Partien.</p>
+      <div class="row">
+        <a class="btn" href="/app.html">Meine Partien auswerten</a>
+        <a class="link-quiet" href="#beispiel">Beispiel ansehen</a>
+      </div>
     </div>
+
+    <figure class="scale" id="beispiel">
+      <figcaption>Beispiel: 1.580 Lichess-Rapid</figcaption>
+      <div class="scale-row">
+        <span class="scale-label">Lichess</span>
+        <span class="scale-bar" style="--w:100%"><b>1580</b></span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-label">Chess.com</span>
+        <span class="scale-bar dim" style="--w:88%"><b>1420</b></span>
+      </div>
+      <div class="scale-row">
+        <span class="scale-label">FIDE ≈</span>
+        <span class="scale-bar green" style="--w:74%"><b>1360</b></span>
+      </div>
+      <p class="scale-note">Geschätzt aus dem Verlauf, nicht aus einer Umrechnungstabelle.</p>
+    </figure>
   </section>
 
-  <div class="cards hero-cards">
-    <div class="card">
-      <div class="card-label">Plattformen</div>
-      <div class="card-value">2</div>
-      <div class="card-note">Lichess und Chess.com in einer Auswertung</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Wertungen</div>
-      <div class="card-value">FIDE · DWZ</div>
-      <div class="card-note">nach den Regeln simuliert, nicht aus einer Tabelle</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Server</div>
-      <div class="card-value">0</div>
-      <div class="card-note">keine Konten, kein Upload, kein Tracking</div>
-    </div>
-    <div class="card">
-      <div class="card-label">Export</div>
-      <div class="card-value">PGN</div>
-      <div class="card-note">Befunde als Lichess-Studie nachspielen</div>
-    </div>
-  </div>
+  <section class="finds">
+    <h2>Was du in fünf Minuten weißt</h2>
+    <ul class="find-list">
+      <li>
+        <span class="find-num">38×</span>
+        <span class="find-text"><b>Figur eingestellt.</b> Immer nach demselben Zugmuster: Bauer
+          vorgerückt, Figur dahinter ungedeckt.</span>
+      </li>
+      <li>
+        <span class="find-num">17×</span>
+        <span class="find-text"><b>Matt verpasst.</b> Vor allem Matt in 2 mit Dame und Turm – die
+          Stellungen bleiben zum Nachspielen.</span>
+      </li>
+      <li>
+        <span class="find-num">+4,2 Pp</span>
+        <span class="find-text"><b>Besser als erwartet</b> gegen Gegner ab 100 Punkte über dir.
+          Gegen Schwächere gibst du dagegen ab.</span>
+      </li>
+      <li>
+        <span class="find-num">9</span>
+        <span class="find-text"><b>Partien auf Zeit verloren</b>, fünf davon mit Materialvorteil.
+          Ein Muster, kein Ausrutscher.</span>
+      </li>
+    </ul>
+  </section>
 
-  <div class="section">
-    <h2>Was sie macht</h2>
-    <div class="cards three">
-      <div class="card">
-        <div class="card-label">Verlauf</div>
-        <div class="card-note">Rating und Form über die Zeit, getrennt je Plattform.</div>
-      </div>
-      <div class="card">
-        <div class="card-label">Befunde</div>
-        <div class="card-note">Hängende Figuren, Mattsetzen, Zeitverlust, verpasste Matts.</div>
-      </div>
-      <div class="card">
-        <div class="card-label">Üben</div>
-        <div class="card-note">Auffällige Partien als Studie nach Lichess, dort nachspielen.</div>
-      </div>
-    </div>
-  </div>
+  <section class="offer">
+    <h2>Und dann?</h2>
+    <p>Die auffälligen Partien gehen als Sammlung nach Lichess – dort spielst du sie nach, mit
+      Engine und Zugliste. Kein Abo, kein Konto, keine Cloud.</p>
+    <a class="btn btn-secondary" href="/app.html#faq">Wie das läuft</a>
+  </section>
 
-  <div class="section">
-    <h2>In drei Schritten</h2>
-    <ol class="steps-plain">
-      <li>Namen eintragen, Partien laden oder <code>fide.db</code> importieren.</li>
-      <li>Auswertung ansehen, Engine über die auffälligen Stellungen laufen lassen.</li>
-      <li>Befunde exportieren und auf Lichess nachspielen.</li>
-    </ol>
-  </div>
+  <section class="facts-row">
+    <div><b>1.580 → 1.360</b><span>Online-Zahl und FIDE-Schätzung, getrennt gerechnet</span></div>
+    <div><b>beide Plattformen</b><span>Lichess und Chess.com in einer Auswertung</span></div>
+    <div><b>2 Minuten</b><span>Namen eintragen, Partien laden, erste Befunde lesen</span></div>
+  </section>
 
-  <div class="section">
-    <h2>Bewusst nicht</h2>
-    <p class="muted">Game-Review-Ersatz, Trainingsplattform, offizielles FIDE-Rating.</p>
-  </div>
-
-  <div class="hint-box">
-    <b>Lokal-first:</b> Partien, Einstellungen und Engine-Cache liegen in deinem Browser.
-    Backup als Datei, jederzeit importierbar. Keine externen Schriften, keine Werbung.
-  </div>
+  <section class="end">
+    <a class="btn" href="/app.html">Partie-Check öffnen</a>
+    <p class="muted small">Namen eintragen, Partien laden, fertig. Beim ersten Start führt eine
+      Anleitung durch drei Schritte.</p>
+  </section>
 </main>
 
 <footer class="footer">
