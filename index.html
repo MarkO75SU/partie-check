@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Partie-Check · Lichess + Chess.com auswerten</title>
 <meta name="description" content="Partien von Lichess und Chess.com auswerten: Form, Gegnerstärke, Trainingsbefunde, verpasste Matts – lokal im Browser.">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0f1115">
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/vendor/chessground.base.css">
 <link rel="stylesheet" href="./src/vendor/chessground.brown.css">
@@ -161,7 +166,6 @@
           <option value="0">gesamter Zeitraum</option>
         </select>
       </label>
-      <button class="btn btn-secondary" id="cmp-compare-both">Beide Plattformen vergleichen</button>
     </div>
     <div class="cards" id="cmp-cards"></div>
     <div class="chart-wrap"><canvas id="cmp-chart"></canvas></div>
@@ -346,11 +350,9 @@
   <section id="tab-settings" class="panel">
     <h2 id="h-local">Lokale Daten</h2>
     <div class="hint-box">
-      Die Partien liegen als SQLite-Datei im Speicher dieses Browsers. Löschen der Websitedaten,
-      ein anderer Browser oder der Privatmodus bedeuten: Daten weg. Deshalb regelmäßig ein
-      Backup herunterladen. Eine bestehende <code>data/fide.db</code> lässt sich hier 1:1
-      importieren. Warum die App nach einem Adresswechsel leer wirkt, steht im
-      <a href="#faq">FAQ</a>.
+      Die Partien liegen als SQLite-Datei in diesem Browser. Löschen der Websitedaten, ein anderer
+      Browser oder der Privatmodus bedeuten: Daten weg – deshalb regelmäßig ein Backup
+      herunterladen. Details und der Weg beim Adresswechsel stehen im <a href="#faq">FAQ</a>.
     </div>
     <div class="cards" id="local-cards">
       <div class="card"><div class="card-label">Datenbank</div><div class="card-value" id="local-size">–</div><div class="card-note" id="local-saved">–</div></div>
@@ -812,8 +814,11 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
 
       <details class="faq-item">
         <summary>Wo liegen meine Daten?</summary>
-        <p>Als SQLite-Datei in der IndexedDB deines Browsers. Es gibt keinen Server, keine Konten
-          und keinen Upload. Der Betreiber der Seite kann deine Partien nicht sehen.</p>
+        <p>Die Partien liegen als SQLite-Datei im Speicher dieses Browsers. Löschen der
+          Websitedaten, ein anderer Browser oder der Privatmodus bedeuten: Daten weg. Deshalb
+          regelmäßig ein Backup herunterladen. Eine bestehende <code>data/fide.db</code> lässt
+          sich unter „Einstellungen → Datenbank importieren“ 1:1 einlesen. Es gibt keinen Server,
+          keine Konten und keinen Upload; der Betreiber der Seite kann deine Partien nicht sehen.</p>
       </details>
 
       <details class="faq-item">
