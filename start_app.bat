@@ -73,10 +73,10 @@ rem die App waere dann leer, obwohl die Daten noch da sind. Deshalb: fester
 rem Port, und wenn er belegt ist, lieber nachfragen als still wechseln.
 set "PORT=%PORTBASE%"
 set "PORTRC=0"
-powershell -NoProfile -Command "try { $r = Invoke-WebRequest -Uri 'http://localhost:%PORTBASE%/' -UseBasicParsing -TimeoutSec 2; if ($r.Content -match 'Partie-Check') { Start-Process 'http://localhost:%PORTBASE%/'; exit 3 } else { exit 2 } } catch { exit 0 }"
+powershell -NoProfile -Command "try { $r = Invoke-WebRequest -Uri 'http://localhost:%PORTBASE%/' -UseBasicParsing -TimeoutSec 2; if ($r.Content -match 'Partie-Check') { Start-Process 'http://localhost:%PORTBASE%/app.html'; exit 3 } else { exit 2 } } catch { exit 0 }"
 if errorlevel 3 (
   echo [i] Partie-Check laeuft bereits auf Port %PORTBASE% - der Browser wird geoeffnet.
-  echo     Deine Daten liegen unter http://localhost:%PORTBASE%/
+  echo     Deine Daten liegen unter http://localhost:%PORTBASE%/app.html
   ping -n 4 127.0.0.1 >nul 2>nul
   goto end
 )
@@ -90,14 +90,14 @@ if errorlevel 2 (
   exit /b 1
 )
 
-echo [3/3] Server startet unter http://localhost:%PORT%/
+echo [3/3] Server startet unter http://localhost:%PORT%/app.html
 echo.
 echo   Beenden mit Strg+C oder durch Schliessen dieses Fensters.
 echo.
 
 rem --- Browser oeffnen, sobald der Server antwortet ----------------------------
 if "%OPEN%"=="1" (
-  start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest -Uri 'http://localhost:%PORT%/' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process 'http://localhost:%PORT%/'; break } catch { Start-Sleep -Milliseconds 500 } }"
+  start "" /b powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 60; $i++) { try { Invoke-WebRequest -Uri 'http://localhost:%PORT%/' -UseBasicParsing -TimeoutSec 2 | Out-Null; Start-Process 'http://localhost:%PORT%/app.html'; break } catch { Start-Sleep -Milliseconds 500 } }"
 )
 
 if /i "%MODE%"=="prod" (

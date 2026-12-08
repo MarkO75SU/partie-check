@@ -94,8 +94,8 @@ gibt es optionale Felder für Lichess und Chess.com. Leer heißt: gemeinsamer Na
 ## Deployment auf Vercel
 
 Das Repository **ist** die App: Vite im Wurzelverzeichnis, statischer Build nach `dist/`.
-Es entstehen zwei Seiten: die App (`index.html`) und die Erklärseite
-(`erklaerung.html`, ohne JavaScript, ohne Konto).
+Es entstehen zwei Seiten: die Startseite (`index.html`, ohne JavaScript) und die App
+selbst (`app.html`). Einstieg ist die Startseite, von dort führt „App öffnen" zur App.
 
 - Import in Vercel mit Root Directory `./` und Preset **Vite** – fertig.
 - `vercel.json` setzt nur Cache-Header für `/assets/` und `/engine/`.
@@ -156,7 +156,7 @@ verlinkbar über `#methodik`). Kurz:
 ## Projektstruktur
 
 ```
-/                    Vite-App: index.html, vite.config.js, package.json
+/                    Startseite (index.html) und App (app.html), vite.config.js, package.json
 src/                 Browser-Code
   db.js              SQLite/WASM + IndexedDB-Persistenz, Import/Export, Engine-Dateien
   elo.js             FIDE-Simulation, Umrechnung Online → FIDE

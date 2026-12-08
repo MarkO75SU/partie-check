@@ -20,8 +20,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 1200,
     rollupOptions: {
       input: {
-        app: resolve(process.cwd(), "index.html"),
-        erklaerung: resolve(process.cwd(), "erklaerung.html"),
+        app: resolve(process.cwd(), "app.html"),
+        start: resolve(process.cwd(), "index.html"),
       },
     },
   },

@@ -3,7 +3,7 @@
   "short_name": "Partie-Check",
   "description": "Lichess- und Chess.com-Partien lokal im Browser auswerten.",
   "lang": "de",
-  "start_url": "/",
+  "start_url": "/app.html",
   "scope": "/",
   "display": "standalone",
   "background_color": "#0f1115",
