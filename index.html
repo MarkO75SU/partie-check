@@ -876,10 +876,10 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
 
       <details class="faq-item">
         <summary>Muss ich die Matterkennung neu anstoßen?</summary>
-        <p>Nein. Figurensicherheit, K+X-Mattsetzen, verpasste Matts und verspielte
-          Gewinnstellungen werden bei jedem Aufruf deterministisch aus den Partien und dem
-          Engine-Cache berechnet. Ein Knopf genügt, um fehlende Bewertungen nachzuholen – bereits
-          bewertete Stellungen werden nie erneut gesucht.</p>
+        <p>Nein. Die Auswertung (Figurensicherheit, K+X-Mattsetzen, verpasste Matts, verspielte
+          Gewinnstellungen) wird bei jedem Aufruf deterministisch aus Partien und Engine-Cache
+          berechnet. Nur neue Stellungen werden einmalig von Stockfish bewertet – der Cache liegt
+          in deiner lokalen Datenbank und wandert mit Backup/Import.</p>
       </details>
 
       <details class="faq-item">
