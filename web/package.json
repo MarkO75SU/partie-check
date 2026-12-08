@@ -3,6 +3,7 @@
   "private": true,
   "version": "2.1.0",
   "type": "module",
+  "license": "GPL-3.0-only",
   "description": "Lichess- und Chess.com-Partien lokal im Browser auswerten – inkl. FIDE-Elo-Schätzung.",
   "scripts": {
     "dev": "vite",

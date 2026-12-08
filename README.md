@@ -137,18 +137,17 @@ Die Fixtures enthalten echte Partien und sind deshalb **nicht** im Repository.
 
 ## Lizenz
 
-Noch nicht festgelegt – vor einer öffentlichen Freigabe ergänzen. Zu beachten sind die
-Lizenzen der mitgelieferten Bibliotheken:
+Copyright (C) 2026 Markus Otte.
 
-| Bestandteil | Lizenz |
-|---|---|
-| chess.js | BSD-2-Clause |
-| chessground (Brett) | **GPL-3.0** |
-| sql.js | MIT |
-| Chart.js | MIT |
-| Stockfish (WASM) | **GPL-3.0** (Lizenztext unter `web/public/engine/Copying.txt`) |
+Partie-Check ist freie Software unter der **GNU General Public License, Version 3**
+(`GPL-3.0-only`). Der vollständige Lizenztext liegt in [`LICENSE`](LICENSE);
+die Bestandteile von Drittanbietern mit ihren Copyright-Hinweisen in
+[`NOTICE.md`](NOTICE.md).
 
-Wegen chessground und Stockfish ist die ausgelieferte App ein GPL-Kombinationswerk:
-Für eine Veröffentlichung ist entweder **GPL-3.0** für die eigene App die einfache Wahl,
-oder das Brett muss durch eine nicht-GPL-Bibliothek ersetzt werden. Vor dem Setzen einer
-Lizenz klären.
+Kurz gesagt: Du darfst die App nutzen, verändern und weitergeben – auch
+kommerziell. Wenn du sie weitergibst, muss der Quellcode mitgeliefert werden und
+die Weitergabe muss ebenfalls unter GPL-3.0 stehen. Es gibt keine Gewährleistung.
+
+Die ausgelieferte App enthält zwei GPL-3.0-Bestandteile, die diese Lizenzwahl
+erzwingen: **chessground** (Brett-Anzeige im Training) und **Stockfish**
+(WASM-Engine). chess.js steht unter BSD-2-Clause, sql.js und Chart.js unter MIT.
