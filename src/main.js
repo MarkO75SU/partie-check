@@ -1213,9 +1213,18 @@ $("#db-file").addEventListener("change", async (event) => {
 
 $("#btn-persist").addEventListener("click", async () => {
   const granted = await db.requestPersistence();
-  $("#local-status").textContent = granted
-    ? "Speicher ist jetzt als dauerhaft markiert."
-    : "Der Browser hat keinen dauerhaften Speicher zugesagt – Backup bleibt wichtig.";
+  if (granted) {
+    $("#local-status").textContent = "Speicher ist jetzt als dauerhaft markiert.";
+  } else {
+    $("#local-status").textContent = "Der Browser hat keinen dauerhaften Speicher zugesagt. " +
+      "Hilfe darunter aufklappen: dort steht je Browser, welche Einstellung das Löschen beim " +
+      "Schließen verhindert. Ein Backup bleibt wichtig.";
+    const help = $("#persist-help");
+    if (help) {
+      help.open = true;
+      help.scrollIntoView({ block: "nearest" });
+    }
+  }
   await loadLocalInfo();
 });
 
