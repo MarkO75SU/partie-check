@@ -30,6 +30,7 @@ const cache = {
   exportData: null,
   missed: null,
   exercises: null,
+  flags: null,
   warmed: false,
 };
 
@@ -40,12 +41,55 @@ export function getReplayState() {
   return { ...replayState };
 }
 
+/** Signatur der abgeleiteten Ergebnisse: aendert sich nur, wenn neu gerechnet werden muss. */
+function derivedSignature() {
+  return [dataState(), replaySignature(), db.evalCount(), "v1"].join("|");
+}
+
+/** Gespeicherte Auswertungen uebernehmen - spart das Nachspielen nach einem Reload. */
+async function hydrateDerived() {
+  try {
+    const stored = await db.loadDerived();
+    if (!stored || stored.sig !== derivedSignature()) return false;
+    cache.pass1 = stored.pass1 || null;
+    cache.missed = stored.missed || null;
+    cache.flags = new Map(Object.entries(stored.flags || {}));
+    cache.warmed = true;
+    replayState.state = "done";
+    replayState.done = 0;
+    replayState.total = 0;
+    return Boolean(cache.pass1 && cache.missed);
+  } catch (_) {
+    return false;
+  }
+}
+
+/** Ergebnisse sichern (nur nach vollstaendigem Durchlauf sinnvoll). */
+async function persistDerived(games) {
+  if (!cache.warmed || !cache.pass1 || !cache.missed) return;
+  try {
+    const evals = db.loadAllEvals();
+    const flags = {};
+    for (const g of games || []) flags[g.id] = gameFlags(g, evals);
+    await db.saveDerived({
+      sig: derivedSignature(),
+      pass1: cache.pass1,
+      missed: cache.missed,
+      flags,
+      saved_at: Date.now(),
+    });
+  } catch (_) {
+    /* Beschleunigung, kein Muss */
+  }
+}
+
 /** Replay-Cache einmalig fuellen; danach sind alle Auswertungen schnelle Map-Zugriffe. */
 let warming = null;
 
 async function ensureReplay(games) {
   if (cache.warmed) return;
   if (warming) return warming; // laufenden Durchgang nicht ein zweites Mal starten
+  if (await hydrateDerived()) return;
   replayState.state = "running";
   replayState.done = 0;
   replayState.total = games.length;
@@ -268,6 +312,7 @@ function attachColors(findings, games) {
 }
 
 function gameFlags(g, evals) {
+  if (cache.flags && cache.flags.has(g.id)) return cache.flags.get(g.id);
   const ev = replayCached(g);
   const flags = { blunders: 0, missed: 0, squandered: 0, mate_failed: 0, lost_on_time: false };
   if (!ev) return flags;
@@ -513,6 +558,7 @@ export async function handle(path, opts = {}) {
     if (url.searchParams.get("deep") === "true" || db.evalCount() > 0) {
       findings = findings.concat(runPass2(games, name, db.loadAllEvals()));
     }
+    await persistDerived(games);
     return { findings: attachColors(findings, games), eval_count: db.evalCount() };
   }
   if (route === "/api/training/status") {
@@ -539,6 +585,7 @@ export async function handle(path, opts = {}) {
     for (const item of items) {
       byIn[item.mate_in] = (byIn[item.mate_in] || 0) + 1;
     }
+    await persistDerived(games);
     return { total: items.length, by_mate_in: byIn, items,
       eval_count: db.evalCount() };
   }

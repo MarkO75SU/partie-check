@@ -11,9 +11,10 @@ import wasmUrl from "sql.js/dist/sql-wasm.wasm?url";
 import { BOOL_KEYS, DEFAULTS, normalizeSetting } from "./settings.js";
 
 const IDB_NAME = "fide-rechner";
-const IDB_VERSION = 2;
+const IDB_VERSION = 3;
 const IDB_STORE = "sqlite";
 const IDB_ENGINE = "engine";
+const IDB_DERIVED = "derived";
 const IDB_KEY = "fide.db";
 const SAVE_DELAY = 400;
 
@@ -42,6 +43,10 @@ function idbOpen() {
       // gross und gehoeren nicht ins Backup der Partien.
       if (!conn.objectStoreNames.contains(IDB_ENGINE)) {
         conn.createObjectStore(IDB_ENGINE);
+      }
+      // Abgeleitete Auswertungen: ersparen das erneute Nachspielen nach einem Reload.
+      if (!conn.objectStoreNames.contains(IDB_DERIVED)) {
+        conn.createObjectStore(IDB_DERIVED);
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -393,6 +398,20 @@ export function loadAllEvals() {
 
 export function clearEvals() {
   run("DELETE FROM analysis");
+}
+
+/* ------------------------------------------- Abgeleitete Auswertungen */
+
+export async function saveDerived(obj) {
+  await idbSet("analysis", obj, IDB_DERIVED);
+}
+
+export async function loadDerived() {
+  return idbGet("analysis", IDB_DERIVED);
+}
+
+export async function clearDerived() {
+  await idbDelete("analysis", IDB_DERIVED);
 }
 
 /* -------------------------------------------------- Eigene Engine-Dateien */

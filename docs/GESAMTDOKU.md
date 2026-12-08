@@ -134,7 +134,10 @@ FENs, Materialverluste, Mattszenarien und Zeitnot. Das kostet ~10 ms je Partie (
 
 - `warmReplay()` arbeitet in 20er-Blöcken und gibt zwischendurch an den Browser ab,
 - `ensureReplay()` verhindert **parallele** Durchläufe (Promise-Guard),
-- der Cache lebt im Arbeitsspeicher – nach einem Neuladen wird neu nachgespielt,
+- die Ergebnisse werden zusätzlich in IndexedDB gespeichert (`derived`): Befunde,
+  verpasste Matts und die Auffälligkeiten je Partie. Stimmt die Signatur (Datenstand,
+  Namen, Zeitklassen, Anzahl Bewertungen), startet die App ohne Nachspielen – gemessen
+  37 s beim ersten Lauf, unter 1 s nach dem Neuladen,
 - Engine-Bewertungen liegen dagegen dauerhaft in der Tabelle `analysis`.
 
 ## 3.6 Engine
@@ -196,7 +199,7 @@ stille Portierungsfehler sichtbar. Python wird **nicht** deployt.
 | `util.js` | `pyRound` (Pythons `round`, ties-to-even), `pyFixed`, `isTrue`, `toInt`, `roundHalfUp`. |
 | `settings.js` | `DEFAULTS` (alle Schlüssel, §5.4) und `normalizeSetting` (Booleans → `"true"`/`"false"`). Einzige Quelle der Schlüsselnamen. |
 | `pgn.js` | PGN lesen: Kopfzeilen, SAN-Züge, Uhr-Kommentare. |
-| `db.js` | SQLite/WASM + IndexedDB. Schema, Migrationen, Zugriff, Import/Export, Engine-Dateien, Speicherstatus. |
+| `db.js` | SQLite/WASM + IndexedDB. Schema, Migrationen, Zugriff, Import/Export, Engine-Dateien, abgeleitete Auswertungen (`saveDerived`/`loadDerived`), Speicherstatus. |
 | `elo.js` | FIDE-Simulation: Offset, `toFide`, Zeitklassen (`gameClass`, `selectedClasses`), `filterGames`, `expectedScore`, `kFactor`, `simulate`, `estimate`. |
 | `analyse.js` | Plattform-Vergleich: `preRatings`, `userScore`, `form`, `buckets`, `compare`. |
 | `wertung.js` | Turnierleistung, FIDE-Erstwertung, DWZ, Normalverteilung, persönlicher Zielwert. |
@@ -262,6 +265,7 @@ noch in der Git-Historie (`698fb1a`).
 |---|---|
 | IndexedDB-Datenbank `fide-rechner`, Store `sqlite`, Schlüssel `fide.db` | die komplette SQLite-Datei als Blob |
 | Store `engine`, Schlüssel `engine.js`, `engine.wasm`, `engine.meta` | eigene Engine (nicht im Backup) |
+| Store `derived`, Schlüssel `analysis` | Befunde, verpasste Matts, Auffälligkeiten je Partie (Beschleunigung, nicht im Backup) |
 
 Gespeichert wird gebündelt: 400 ms nach der letzten Änderung, zusätzlich beim Verlassen der
 Seite. Die Datei ist damit ein normaler SQLite-Blob – `data/fide.db` lässt sich 1:1
