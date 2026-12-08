@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Partie-Check – warum du nicht besser wirst</title>
-<meta name="description" content="Partie-Check liest deine Lichess- und Chess.com-Partien und zeigt, wo du Punkte liegen lässt – und was deine Online-Zahl in FIDE und DWZ bedeutet. Lokal im Browser.">
+<title>Partie-Check – Lichess und Chess.com auswerten, FIDE und DWZ schätzen</title>
+<meta name="description" content="Partie-Check liest deine Lichess- und Chess.com-Partien und zeigt, wo du Punkte liegen lässt – mit FIDE- und DWZ-Schätzung. Läuft im Browser, ohne Konto.">
 <link rel="canonical" href="https://partie-check.vercel.app/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Partie-Check">
@@ -62,41 +62,65 @@
 <main>
   <section class="hero">
     <div class="hero-copy">
-      <h1 class="hero-title">Endlich wissen, warum du nicht besser wirst.</h1>
-      <p class="lead">Partie-Check liest deine Partien von Lichess und Chess.com und zeigt dir, wo
-        du Punkte liegen lässt – nicht als Zug-für-Zug-Kommentar, sondern als Muster über hunderte
-        Partien.</p>
-      <div class="row">
+      <p class="kicker">Für Vereinsspieler, die ihre Online-Partien ernst nehmen</p>
+      <h1>Endlich wissen, warum du nicht besser wirst.</h1>
+      <p class="lead">Partie-Check liest deine Partien von Lichess und Chess.com und zeigt dir die
+        Muster dahinter – und was deine Online-Zahl in FIDE und DWZ bedeutet.</p>
+      <div class="row hero-actions">
         <a class="btn" href="/app.html">Meine Partien auswerten</a>
-        <a class="link-quiet" href="#beispiel">Beispiel ansehen</a>
+        <a class="link-quiet" href="#befunde">Beispiel ansehen</a>
       </div>
+      <p class="hero-note">Kein Konto. Keine Cloud. Läuft nach dem Laden offline.</p>
     </div>
 
-    <figure class="scale" id="beispiel">
-      <figcaption>Beispiel: 1.580 Lichess-Rapid</figcaption>
-      <div class="scale-row">
-        <span class="scale-label">Lichess</span>
-        <span class="scale-bar" style="--w:100%"><b>1580</b></span>
+    <div class="app-window" aria-hidden="true">
+      <div class="app-bar">
+        <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+        <span class="app-url">partie-check.vercel.app/app.html</span>
       </div>
-      <div class="scale-row">
-        <span class="scale-label">Chess.com</span>
-        <span class="scale-bar dim" style="--w:88%"><b>1420</b></span>
+      <div class="app-body">
+        <div class="app-tabs">
+          <span class="on">Dashboard</span><span>Training</span><span>Vergleich</span><span>Partien</span><span>Elo</span>
+        </div>
+        <div class="app-cards">
+          <div><small>Partien</small><b>3.151</b></div>
+          <div><small>Form 90 T.</small><b>51,6 %</b></div>
+          <div><small>Ø Gegner</small><b>587</b></div>
+          <div><small>FIDE ≈</small><b>889</b></div>
+        </div>
+        <div class="app-chart">
+          <svg viewBox="0 0 300 74" preserveAspectRatio="none">
+            <polyline class="spark-line" points="0,62 24,58 48,60 72,50 96,46 120,38 144,42 168,30 192,26 216,28 240,18 264,20 288,12 300,14"
+                      fill="none" stroke="#4f8cff" stroke-width="2.4" stroke-linejoin="round"/>
+          </svg>
+          <span class="chart-label">Rating-Verlauf, beide Plattformen</span>
+        </div>
+        <div class="app-find"><span>Figurensicherheit</span><b>38×</b></div>
+        <div class="app-find"><span>Matt verpasst</span><b>17×</b></div>
+        <div class="app-find"><span>Gegen Stärkere</span><b class="pos">+4,2 Pp</b></div>
       </div>
-      <div class="scale-row">
-        <span class="scale-label">FIDE ≈</span>
-        <span class="scale-bar green" style="--w:74%"><b>1360</b></span>
-      </div>
-      <p class="scale-note">Geschätzt aus dem Verlauf, nicht aus einer Umrechnungstabelle.</p>
-    </figure>
+    </div>
   </section>
 
-  <section class="finds">
-    <h2>Was du in fünf Minuten weißt</h2>
+  <section class="aspects">
+    <h2>Sechs Dinge, die dein Rating bremsen</h2>
+    <ul class="aspect-grid">
+      <li><span class="glyph">♟</span><b>Hängende Figuren</b>Verlierst du Material ohne Gegenwert?</li>
+      <li><span class="glyph">♛</span><b>Mattsetzung</b>Setzt du Dame und Turm gegen den nackten König?</li>
+      <li><span class="glyph">⏱</span><b>Zeitnot</b>Verlierst du Partien auf Zeit – oft mit Vorteil?</li>
+      <li><span class="glyph">♞</span><b>Eröffnung</b>Wo läuft es früh schief, wo läuft es rund?</li>
+      <li><span class="glyph">⚖</span><b>Gegnerstärke</b>Wo gewinnst du gegen Stärkere, wo gibst du ab?</li>
+      <li><span class="glyph">≈</span><b>FIDE &amp; DWZ</b>Was bedeutet deine Online-Zahl im Verein?</li>
+    </ul>
+  </section>
+
+  <section class="finds" id="befunde">
+    <h2>Was am Ende auf dem Zettel steht</h2>
     <ul class="find-list">
       <li>
         <span class="find-num">38×</span>
-        <span class="find-text"><b>Figur eingestellt.</b> Immer nach demselben Zugmuster: Bauer
-          vorgerückt, Figur dahinter ungedeckt.</span>
+        <span class="find-text"><b>Figur eingestellt.</b> Immer nach demselben Muster: Bauer vor,
+          Figur dahinter ungedeckt.</span>
       </li>
       <li>
         <span class="find-num">17×</span>
@@ -105,34 +129,54 @@
       </li>
       <li>
         <span class="find-num">+4,2 Pp</span>
-        <span class="find-text"><b>Besser als erwartet</b> gegen Gegner ab 100 Punkte über dir.
-          Gegen Schwächere gibst du dagegen ab.</span>
+        <span class="find-text"><b>Besser als erwartet</b> gegen Gegner ab 100 Punkten über dir.
+          Gegen Schwächere gibst du ab.</span>
       </li>
       <li>
         <span class="find-num">9</span>
-        <span class="find-text"><b>Partien auf Zeit verloren</b>, fünf davon mit Materialvorteil.
-          Ein Muster, kein Ausrutscher.</span>
+        <span class="find-text"><b>Partien auf Zeit verloren</b>, fünf mit Materialvorteil. Ein
+          Muster, kein Ausrutscher.</span>
       </li>
     </ul>
   </section>
 
-  <section class="offer">
-    <h2>Und dann?</h2>
-    <p>Die auffälligen Partien gehen als Sammlung nach Lichess – dort spielst du sie nach, mit
-      Engine und Zugliste. Kein Abo, kein Konto, keine Cloud.</p>
-    <a class="btn btn-secondary" href="/app.html#faq">Wie das läuft</a>
+  <section class="scales">
+    <div class="scales-copy">
+      <h2>Drei Zahlen, die niemand sonst neben­einander legt</h2>
+      <p>Lichess, Chess.com und FIDE messen unterschiedliche Spielerpopulationen. Partie-Check
+        rechnet alle drei getrennt – und zeigt, wo die Unterschiede herkommen.</p>
+      <a class="link-quiet" href="/app.html#methodik">Die Formeln ansehen</a>
+    </div>
+    <figure class="scale">
+      <figcaption>Beispiel: 1.580 Lichess-Rapid</figcaption>
+      <div class="scale-row"><span class="scale-label">Lichess</span><span class="scale-bar" style="--w:100%"><b>1580</b></span></div>
+      <div class="scale-row"><span class="scale-label">Chess.com</span><span class="scale-bar dim" style="--w:88%"><b>1420</b></span></div>
+      <div class="scale-row"><span class="scale-label">FIDE ≈</span><span class="scale-bar green" style="--w:74%"><b>1360</b></span></div>
+    </figure>
   </section>
 
-  <section class="facts-row">
-    <div><b>1.580 → 1.360</b><span>Online-Zahl und FIDE-Schätzung, getrennt gerechnet</span></div>
-    <div><b>beide Plattformen</b><span>Lichess und Chess.com in einer Auswertung</span></div>
-    <div><b>2 Minuten</b><span>Namen eintragen, Partien laden, erste Befunde lesen</span></div>
+  <section class="trust">
+    <div>
+      <b>Quelloffen</b>
+      <span>GPL-3.0, Code auf GitHub. Die Rechenkerne sind gegen eine unabhängige
+        Python-Implementierung geprüft: 21.372 Vergleichswerte, keine Abweichung.</span>
+    </div>
+    <div>
+      <b>Ohne Konto</b>
+      <span>Kein Login, kein Upload, kein Tracking. Partien und Engine-Cache liegen in deinem
+        Browser, Backup als Datei.</span>
+    </div>
+    <div>
+      <b>Für Vereinspieler</b>
+      <span>DWZ nach der DSB-Wertungsordnung, FIDE-Erstwertung und Turnierleistung – nicht nur
+        ein Rating-Vergleich.</span>
+    </div>
   </section>
 
   <section class="end">
     <a class="btn" href="/app.html">Partie-Check öffnen</a>
-    <p class="muted small">Namen eintragen, Partien laden, fertig. Beim ersten Start führt eine
-      Anleitung durch drei Schritte.</p>
+    <p class="muted small">Namen eintragen, Partien laden, fertig. Eine kurze Anleitung führt
+      durch die drei Schritte.</p>
   </section>
 </main>
 
