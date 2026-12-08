@@ -330,15 +330,8 @@
         </div>
         <div id="engine-custom-status" class="muted small"></div>
       </div>
-      <details class="muted small">
-        <summary>Woher bekomme ich die Dateien?</summary>
-        <p>Die Engine-Dateien stecken im npm-Paket <code>stockfish</code> (Ordner
-          <code>src/</code>) oder in den Release-Archiven von
-          <a href="https://github.com/official-stockfish/Stockfish/releases" target="_blank" rel="noopener">Stockfish</a>.
-          Nimm einen <b>WASM-Browser-Build</b> (Dateinamen mit <code>-single</code> bzw.
-          <code>.wasm</code>), keine Windows-/Linux-Binärdatei. Mehr dazu im
-          <a href="#faq">FAQ</a>.</p>
-      </details>
+      <p class="muted small">Woher die Dateien kommen und welche Builds funktionieren, steht im
+        <a href="#faq">FAQ</a>.</p>
     </div>
     <div class="section">
       <h2>Hinweise</h2>
@@ -944,8 +937,18 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
         <summary>Kann ich eine andere Engine verwenden?</summary>
         <p>Ja, unter „Engine → Eigene Engine verwenden“: Engine-Skript (.js) und falls getrennt die
           .wasm-Datei auswählen, „Hochladen &amp; testen“ klicken. Die Dateien bleiben im Browser
-          und sind nicht Teil des Backups. Bezugsquellen: npm-Paket <code>stockfish</code> oder die
-          Release-Archive von Stockfish – es muss ein WASM-Build für den Browser sein.</p>
+          und sind nicht Teil des Backups. Woher die Dateien kommen, steht in der Frage darüber.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Woher bekomme ich die Engine-Dateien?</summary>
+        <p>Die Engine-Dateien stecken im npm-Paket <code>stockfish</code> (Ordner
+          <code>src/</code>) oder in den Release-Archiven von
+          <a href="https://github.com/official-stockfish/Stockfish/releases" target="_blank" rel="noopener">Stockfish</a>.
+          Nimm einen <b>WASM-Browser-Build</b> (Dateinamen mit <code>-single</code> bzw.
+          <code>.wasm</code>), keine Windows-/Linux-Binärdatei. Danach im Engine-Tab das
+          <code>.js</code>-Skript und – falls getrennt – die <code>.wasm</code>-Datei auswählen und
+          hochladen.</p>
       </details>
 
       <details class="faq-item">
