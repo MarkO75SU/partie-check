@@ -15,9 +15,8 @@ node_modules/
 dist/
 public/engine/
 
-# Test-Fixtures enthalten echte Partien (Namen, PGNs) – lokal mit
-# `python tests/make_fixtures.py` aus der eigenen DB erzeugen.
-tests/fixtures/
+# Test-Fixtures sind anonymisiert (Namen ersetzt) und liegen im Repo.
+# Neu erzeugen: python tests/make_fixtures.py
 
 # Betriebssystem / Editor
 .DS_Store

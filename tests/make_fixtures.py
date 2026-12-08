@@ -59,12 +59,14 @@ def main():
 
     # --- Anonymisieren: Namen raus, damit die Fixtures ins Repository duerfen ---
     names = {}
+    originals = {}
     def alias(name):
         key = str(name or "").strip().lower()
         if not key:
             return "?"
         if key not in names:
             names[key] = "user" if key == username.lower() else "spieler%d" % (len(names) + 1)
+            originals[key] = str(name).strip()
         return names[key]
 
     def anonymize(g):
@@ -76,10 +78,25 @@ def main():
             pgn = re.sub(r'\[' + field + r'\s+"[^"]*"\]',
                          '[' + field + ' "' + alias(g.get(field.lower())) + '"]', pgn)
         out["pgn"] = pgn
+        # Chess.com schreibt Namen in den Termination-Text ("X won by resignation").
+        term = str(g.get("termination") or "")
+        if username:
+            term = re.sub(re.escape(username), "user", term, flags=re.IGNORECASE)
+        out["termination"] = term
         return out
 
     subset = [anonymize(g) for g in subset]
     username = "user"
+
+    # Restliche Vorkommen (Termination-Kommentare, Site, Kommentare) ersetzen
+    for g in subset:
+        pgn = g.get("pgn") or ""
+        for key, original in sorted(originals.items(), key=lambda kv: -len(kv[1])):
+            if len(original) < 3:
+                continue
+            pgn = re.sub(re.escape(original), names[key], pgn, flags=re.IGNORECASE)
+        g["pgn"] = pgn
+
 
     # Einstellungen fuer den Test entschaerfen (kein Token, keine Studien, kein Pfad)
     settings = dict(settings)
@@ -88,9 +105,6 @@ def main():
     settings["lichess_token"] = ""
     settings["lichess_studies"] = "[]"
     settings["engine_path"] = ""
-    for key in ("current_lichess_rapid", "current_chesscom_rapid",
-                "anchor_lichess", "anchor_chesscom"):
-        settings[key] = ""
 
     def strip(g):
         return {k: g.get(k) for k in (

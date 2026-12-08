@@ -28,7 +28,7 @@ const FIXTURES = join(HERE, "fixtures");
 
 // Fixtures enthalten echte Partien und sind deshalb nicht im Repository.
 if (!existsSync(FIXTURES)) {
-  console.error("Fixtures fehlen. Erzeuge sie zuerst mit:");
+  console.error("Fixtures fehlen (sollten im Repo liegen). Neu erzeugen mit:");
   console.error("  python tests/make_fixtures.py");
   process.exit(1);
 }

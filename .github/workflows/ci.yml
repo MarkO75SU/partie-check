@@ -26,6 +26,9 @@ jobs:
       - name: Playwright installieren
         run: npx playwright install --with-deps chromium
 
+      - name: Paritaet gegen das Python-Orakel
+        run: npm test
+
       - name: UI- und SEO-Tests
         run: npm run test:ui
 

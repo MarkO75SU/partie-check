@@ -240,7 +240,7 @@ kein CDN.
 | Datei | Aufgabe |
 |---|---|
 | `scripts/copy-engine.mjs` | Kopiert `lite-single` nach `public/engine/` samt `Copying.txt`. |
-| `tests/make_fixtures.py` | Erzeugt Fixtures aus `data/fide.db` mit dem Python-Orakel (nur lesend). |
+| `tests/make_fixtures.py` | Erzeugt Fixtures aus `data/fide.db` mit dem Python-Orakel (nur lesend) und anonymisiert sie dabei (Namen → `user`/`spielerN`, Termination-Text, Einstellungen entschärft). |
 | `tests/parity.mjs` | Vergleicht JS gegen Fixtures (21.372 Werte). |
 | `tests/ui/smoke.spec.js` | 6 Playwright-Tests: Startseite, Tabs, FAQ, Anker, Einstellungen. |
 | `tests/ui/seo.spec.js` | 4 Playwright-Tests: robots/sitemap, Bestätigungsdatei, Metadaten, Icons. |
@@ -471,8 +471,9 @@ python tests/make_fixtures.py     # Python rechnet, schreibt tests/fixtures/*.js
 npm test                          # Node vergleicht 21.372 Werte
 ```
 
-Die Fixtures enthalten echte Partien und sind nicht im Repository; deshalb läuft der Test
-nicht in der CI. Er prüft: Elo-Simulation, Vergleich, Befunde, verpasste Matts, DWZ, Rundung.
+Die Fixtures sind **anonymisiert** (Namen ersetzt, Token/Studien/Pfade entfernt) und liegen
+deshalb im Repository; der Test läuft in der CI. Er prüft Elo-Simulation, Vergleich, Befunde,
+verpasste Matts, DWZ und Rundung. Aktuell: 13.340 Vergleiche aus 296 Partien.
 
 ## 7.4 Engine-Analyse
 
@@ -776,8 +777,8 @@ angepasst werden.
 
 ## 8.4 CI
 
-`.github/workflows/ci.yml`: `npm ci` → `npm run build` → Chromium → `npm run test:ui`.
-Der Paritätstest läuft nicht in der CI (Fixtures enthalten echte Partien).
+`.github/workflows/ci.yml`: `npm ci` → `npm run build` → `npm test` (Parität) → Chromium →
+`npm run test:ui`. Beide Prüfungen laufen, weil die Fixtures anonymisiert im Repository liegen.
 
 ## 8.5 Fehlersuche
 
