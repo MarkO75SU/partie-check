@@ -73,6 +73,29 @@ function studyName(title, index, total) {
   return name.slice(0, 100);
 }
 
+/**
+ * Lichess benennt Studien-Kapitel nach dem Event-Tag. Ohne Anpassung steht dort
+ * bei allen Chess.com-Partien "Live Chess" - deshalb hier "Weiss - Schwarz".
+ */
+export function pgnWithPlayers(game) {
+  const raw = String(game.pgn || "").trim();
+  if (!raw) return "";
+  const header = (name) => {
+    const m = new RegExp('^\\[' + name + '\\s+"([^"]*)"\\]', "m").exec(raw);
+    return m ? m[1].trim() : "";
+  };
+  const white = header("White");
+  const black = header("Black");
+  const date = header("Date");
+  if (!white && !black) return raw;
+  const pair = [white || "?", black || "?"].join(" – ");
+  const label = (date ? pair + " · " + date : pair).slice(0, 100);
+  if (/^\[Event\s+"[^"]*"\]/m.test(raw)) {
+    return raw.replace(/^\[Event\s+"[^"]*"\]/m, '[Event "' + label + '"]');
+  }
+  return '[Event "' + label + '"]\n' + raw;
+}
+
 /** Stabiler Fingerabdruck einer Studien-Sammlung (sortierte Partie-IDs). */
 export function studyFingerprint(ids) {
   const text = ids.slice().sort().join("|");
@@ -119,7 +142,7 @@ export function build(games, username) {
     for (let idx = 0; idx < chunks.length; idx++) {
       const chunk = chunks[idx];
       const slug = chunks.length === 1 ? key : `${key}-${idx + 1}`;
-      const pgn = chunk.map((e) => String(e.game.pgn || "").trim()).join("\n\n") + "\n";
+      const pgn = chunk.map((e) => pgnWithPlayers(e.game)).join("\n\n") + "\n";
       const blob = new Blob([pgn], { type: "application/x-chess-pgn" });
       const url = URL.createObjectURL(blob);
       blobUrls.push(url);

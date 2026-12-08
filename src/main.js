@@ -319,7 +319,7 @@ async function loadElo() {
   const datasets = [{
     label: "Simuliertes FIDE-Elo",
     data: result.points.map((p) => ({ x: p.t * 1000, y: p.rating })),
-    borderColor: "#39c98a",
+    borderColor: "#4fbf8b",
     backgroundColor: "rgba(57,201,138,.08)",
     pointRadius: 0,
     borderWidth: 1.8,
@@ -330,7 +330,7 @@ async function loadElo() {
     datasets.push({
       label: "Online-Rating (Roh)",
       data: result.points.map((p) => ({ x: p.t * 1000, y: p.online })),
-      borderColor: "#4f8cff",
+      borderColor: "#d8b25a",
       pointRadius: 0,
       borderWidth: 1,
       tension: 0.15,
@@ -347,11 +347,11 @@ async function loadElo() {
       scales: {
         x: {
           type: "linear",
-          ticks: { color: "#8b93a1", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
+          ticks: { color: "#98a1ae", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
           grid: { color: "rgba(255,255,255,.05)" },
         },
         y: {
-          ticks: { color: "#8b93a1" },
+          ticks: { color: "#98a1ae" },
           grid: { color: "rgba(255,255,255,.05)" },
         },
       },
@@ -405,14 +405,14 @@ async function loadVergleich() {
   const datasets = [{
     label: name + "-Rating",
     data: r.history.map((h) => ({ x: h.t * 1000, y: h.r })),
-    borderColor: "#4f8cff",
+    borderColor: "#d8b25a",
     pointRadius: 0,
     borderWidth: 1.2,
     tension: 0.1,
   }, {
     label: "gleitender Schnitt (50)",
     data: r.history.map((h) => ({ x: h.t * 1000, y: h.ma })),
-    borderColor: "#39c98a",
+    borderColor: "#4fbf8b",
     pointRadius: 0,
     borderWidth: 2,
     tension: 0.2,
@@ -428,10 +428,10 @@ async function loadVergleich() {
       scales: {
         x: {
           type: "linear",
-          ticks: { color: "#8b93a1", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
+          ticks: { color: "#98a1ae", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
           grid: { color: "rgba(255,255,255,.05)" },
         },
-        y: { ticks: { color: "#8b93a1" }, grid: { color: "rgba(255,255,255,.05)" } },
+        y: { ticks: { color: "#98a1ae" }, grid: { color: "rgba(255,255,255,.05)" } },
       },
       plugins: { legend: { labels: { color: "#e6e8ec" } } },
     },
@@ -522,11 +522,21 @@ function partieLink(url, label = "Partie", compact = false) {
   return '<a href="' + esc(target) + '" target="_blank" rel="noopener">' + label + "</a>";
 }
 
-/** Lichess-Analysebrett fuer eine einzelne Stellung. */
-function analyseLink(fen, label = "Analysieren") {
-  if (!fen) return "";
-  const url = "https://lichess.org/analysis/standard/" + String(fen).replace(/ /g, "_");
-  return '<a href="' + esc(url) + '" target="_blank" rel="noopener">' + label + "</a>";
+/**
+ * Links fuer eine Trainingskarte: "Analysieren" oeffnet die Partie auf Lichess
+ * (PGN, mit Spielernamen), "Partie" die Quelle. Eine reine FEN-URL zeigt bei
+ * Lichess keine Namen - deshalb bewusst die ganze Partie.
+ */
+function cardLinks(url) {
+  if (!url) return "";
+  const target = String(url);
+  if (target.includes("chess.com/game/")) {
+    return '<a href="#" class="lichess-open" data-url="' + esc(target) + '" ' +
+      'title="Partie auf Lichess oeffnen (PGN, mit Spielernamen)">Analysieren</a>' +
+      '<a href="' + esc(target) + '" target="_blank" rel="noopener" ' +
+      'title="Partie auf Chess.com oeffnen">Partie</a>';
+  }
+  return '<a href="' + esc(target) + '" target="_blank" rel="noopener">Analysieren</a>';
 }
 
 document.addEventListener("click", async (event) => {
@@ -573,8 +583,7 @@ function renderFindings(container, findings, short) {
       ex = '<div class="examples">' + shown.map((e, i) =>
         '<div class="ex-board"><div class="board-' + container.id + "-" + f.kind + "-" + i + '"></div>' +
         '<div class="cap"><span class="cap-text">' + esc(e.detail || "") + "</span>" +
-        '<span class="cap-links">' + analyseLink(e.fen) +
-        partieLink(e.link, "Partie", true) + "</span></div></div>"
+        '<span class="cap-links">' + cardLinks(e.link) + "</span></div></div>"
       ).join("") + '</div>' +
         (f.count > shown.length
           ? '<p class="muted small">' + shown.length + " von " + f.count +
@@ -782,7 +791,7 @@ function renderMissedMates(reset) {
         (it.played_san ? " · gespielt <code>" + esc(it.played_san) + "</code>" : "") + "<br>" : "") +
       (it.color === "white" ? "weiß" : "schwarz") + " gegen " + esc(it.opp || "?") +
       " · " + esc(it.result || "?") + "</div>" +
-      '<div class="mm-links">' + analyseLink(it.fen) + partieLink(it.link, "Partie", true) + "</div>";
+      '<div class="mm-links">' + cardLinks(it.link) + "</div>";
     grid.appendChild(el);
   });
   next.forEach((it, k) => {
