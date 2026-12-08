@@ -1,4 +1,7 @@
 :root {
+  /* Schriften kommen ausschliesslich vom Geraet (System-Stack).
+     Bewusst KEINE Google Fonts, kein CDN und keine @font-face-Downloads:
+     sonst ginge bei jedem Seitenaufruf eine Anfrage an einen Drittanbieter. */
   --bg: #0f1115;
   --panel: #171a21;
   --card: #1e222b;
