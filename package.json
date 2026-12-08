@@ -14,7 +14,8 @@
     "preview": "vite preview",
     "engine:copy": "node scripts/copy-engine.mjs",
     "fixtures": "python tests/make_fixtures.py",
-    "test": "node tests/parity.mjs"
+    "test": "node tests/parity.mjs",
+    "test:ui": "playwright test"
   },
   "dependencies": {
     "chess.js": "^1.4.0",
@@ -22,6 +23,7 @@
     "stockfish": "^17.1.0"
   },
   "devDependencies": {
-    "vite": "^7.1.0"
+    "vite": "^7.1.0",
+    "@playwright/test": "^1.56.0"
   }
 }
