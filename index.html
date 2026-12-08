@@ -3,167 +3,149 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Partie-Check – was die App macht und was nicht</title>
-<meta name="description" content="Partie-Check wertet Lichess- und Chess.com-Partien lokal im Browser aus: Form, Gegnerstärke, Trainingsbefunde, FIDE-Elo-Schätzung und DWZ. Ohne Konto, ohne Upload.">
+<title>Partie-Check – Lichess und Chess.com auswerten</title>
+<meta name="description" content="Partie-Check wertet deine Lichess- und Chess.com-Partien aus: Form, Gegnerstärke, Fehler, FIDE-Elo und DWZ. Im Browser, ohne Konto, ohne Upload.">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#0c0e12">
 <link rel="stylesheet" href="./src/landing.css">
 </head>
 <body>
 
-<header class="nav">
-  <a class="brand" href="/app.html">
-    <span class="logo">♞</span>
-    <span>Partie-Check</span>
-  </a>
-  <nav class="nav-links">
-    <a href="#funktionen">Funktionen</a>
-    <a href="#grenzen">Grenzen</a>
-    <a href="#daten">Daten</a>
-    <a class="cta-small" href="/app.html">App öffnen</a>
-  </nav>
+<header class="bar">
+  <a class="brand" href="/"><span class="mark">♞</span> Partie-Check</a>
+  <a class="go" href="/app.html">App öffnen</a>
 </header>
 
 <main>
+
   <section class="hero">
-    <p class="eyebrow">Lichess · Chess.com · FIDE · DWZ</p>
-    <h1>Deine Partien.<br>Deine Zahlen.<br><span class="accent">Dein Browser.</span></h1>
-    <p class="lead">Partie-Check zieht deine Partien von Lichess und Chess.com zusammen,
-      zeigt Form und Gegnerstärke, findet wiederkehrende Fehler – und schätzt, was davon
-      bei FIDE und DWZ herauskommen könnte. Alles lokal, ohne Konto, ohne Upload.</p>
-    <div class="hero-actions">
-      <a class="btn" href="/app.html">App öffnen</a>
-      <a class="btn ghost" href="/app.html#methodik">Formeln ansehen</a>
+    <div class="hero-text">
+      <h1>Deine Partien,<br>ernst genommen.</h1>
+      <p class="sub">Lichess und Chess.com in einer Auswertung: Form, wiederkehrende Fehler,
+        FIDE-Elo und DWZ. Läuft im Browser, ohne Konto.</p>
+      <div class="actions">
+        <a class="btn" href="/app.html">App öffnen</a>
+        <a class="quiet" href="/app.html#methodik">Wie sie rechnet</a>
+      </div>
+      <ul class="facts">
+        <li>kostenlos</li>
+        <li>keine Anmeldung</li>
+        <li>Daten bleiben lokal</li>
+      </ul>
     </div>
-    <p class="tiny">Kostenlos · Open Source (GPL-3.0) · Keine Anmeldung · Keine Werbung</p>
-  </section>
 
-  <section id="funktionen" class="section">
-    <h2>Was die App macht</h2>
-    <div class="grid">
-      <article class="card">
-        <h3>Beide Plattformen in einer Auswertung</h3>
-        <p>Lichess und Chess.com getrennt oder gemeinsam: Rating-Verlauf, Punktequote gegen
-          Erwartung, Trend, Trefferquote nach Gegnerstärke.</p>
-      </article>
-      <article class="card">
-        <h3>FIDE-Elo als Simulation</h3>
-        <p>Jede Partie wird chronologisch mit den FIDE-Regeln nachgespielt – K-Faktor 40/20/10,
-          400-Punkte-Kappung. Kein Umrechnungstabellen-Lookup, sondern ein Verlauf über die Zeit.</p>
-      </article>
-      <article class="card">
-        <h3>DWZ und Erstwertung</h3>
-        <p>Turnierleistung, FIDE-Erstwertung und DWZ-Änderung nach der Wertungsordnung – für
-          Vereinsspieler der Punkt, an dem Converter aufhören.</p>
-      </article>
-      <article class="card">
-        <h3>Trainingsbefunde aus deinen Partien</h3>
-        <p>Hängende Figuren, Mattsetzen mit Dame oder Turm, Eröffnungsschwächen, Zeitverluste,
-          verpasste Matts und verspielte Gewinnstellungen.</p>
-      </article>
-      <article class="card">
-        <h3>Üben auf Lichess</h3>
-        <p>Auffällige Partien lassen sich als PGN-Batch oder – mit Token – direkt als
-          Lichess-Studie anlegen, inklusive Aufräumen leerer Kapitel. Gespielt und geübt wird
-          dann auf Lichess.</p>
-      </article>
-      <article class="card">
-        <h3>Export nach Lichess</h3>
-        <p>Auffällige Partien als PGN-Batch oder – mit Token – direkt als Lichess-Studie,
-          inklusive Aufräumen leerer Kapitel.</p>
-      </article>
+    <div class="hero-board" aria-hidden="true">
+      <div class="eval"><span class="eval-fill"></span></div>
+      <div class="board">
+        <span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"><i class="w">♚</i></span><span class="sq light"></span>
+        <span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="b">♟</i></span><span class="sq dark"><i class="b">♟</i></span><span class="sq light"><i class="b">♟</i></span><span class="sq dark"><i class="b">♟</i></span>
+        <span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span>
+        <span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="w">♗</i></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span>
+        <span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="b">♞</i></span><span class="sq dark"></span><span class="sq light"></span>
+        <span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"><i class="b">♞</i></span>
+        <span class="sq dark"></span><span class="sq light"><i class="w">♙</i></span><span class="sq dark"><i class="w">♙</i></span><span class="sq light"><i class="w">♙</i></span><span class="sq dark"></span><span class="sq light"><i class="w">♙</i></span><span class="sq dark"><i class="w">♙</i></span><span class="sq light"><i class="w">♙</i></span>
+        <span class="sq light"><i class="w">♖</i></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"></span><span class="sq light"><i class="w">♔</i></span><span class="sq dark"></span><span class="sq light"></span><span class="sq dark"><i class="w">♖</i></span>
+      </div>
+      <p class="board-cap">+1,7 · deine Stellung</p>
     </div>
   </section>
 
-  <section id="grenzen" class="section">
-    <h2>Was sie bewusst nicht ist</h2>
-    <div class="grid three">
-      <article class="card muted-card">
-        <h3>Kein Game-Review-Ersatz</h3>
-        <p>Es gibt keine Zug-für-Zug-Bewertung mit Genauigkeitsprozenten. Für „welcher Zug war der
-          Fehler?“ sind Lichess-Analyse und Chess.com Game Review besser.</p>
-      </article>
-      <article class="card muted-card">
-        <h3>Keine Trainingsplattform</h3>
-        <p>Keine Kurse, keine Repertoire-Verwaltung, keine Wochenpläne. Die App zeigt Befunde und
-          lässt sie üben – mehr nicht.</p>
-      </article>
-      <article class="card muted-card">
-        <h3>Kein offizielles FIDE-Rating</h3>
-        <p>Die Werte sind eine Schätzung aus Online-Partien. Ein echtes Rating entsteht nur über
-          gewertete OTB-Partien. Keine Verbindung zur FIDE.</p>
-      </article>
+  <section class="sheet" aria-label="Beispiel eines ausgewerteten Partiebogens">
+    <div class="sheet-head">
+      <span>Partiebogen</span>
+      <span class="sheet-sub">Beispiel</span>
+    </div>
+    <div class="sheet-body">
+      <ol class="moves">
+        <li><b>e4</b> e5 <em>ruhig, 54 %</em></li>
+        <li><b>Nf3</b> Nc6 <em>Buch</em></li>
+        <li><b>Bb5</b> a6 <em>−0,8 Bauer</em></li>
+        <li><b>Ba4</b> Nf6 <em>Engine 12</em></li>
+        <li><b>O-O</b> Be7 <em>+0,4</em></li>
+      </ol>
+      <aside class="notes">
+        <p class="notes-title">Was die App daraus macht</p>
+        <ul>
+          <li><span class="dot ok"></span>Eröffnung mit 54 % Punktequote</li>
+          <li><span class="dot warn"></span>hängende Figur erkannt</li>
+          <li><span class="dot ok"></span>Gewinnstellung gehalten</li>
+        </ul>
+        <p class="notes-foot">Figurensicherheit, K+X-Mattsetzen, Zeitverlust, verpasste Matts.</p>
+      </aside>
     </div>
   </section>
 
-  <section class="section">
-    <h2>So funktioniert es</h2>
-    <ol class="steps">
-      <li><b>Öffnen.</b> Die Web-App starten – oder lokal mit <code>start_app.bat</code>.
-        Eine Installation ist nicht nötig.</li>
-      <li><b>Namen eintragen.</b> Lichess- und/oder Chess.com-Namen (auch unterschiedlich),
-        Partien herunterladen oder eine bestehende <code>fide.db</code> importieren.</li>
-      <li><b>Auswerten.</b> Dashboard, Plattform-Vergleich, Elo-Verlauf und Trainingsbefunde.
-        Die Engine bewertet nur, was noch nicht im Cache liegt.</li>
-      <li><b>Üben.</b> Auffällige Partien als Lichess-Studie exportieren – gespielt und geübt
-        wird dann auf Lichess.</li>
+  <section class="views">
+    <article class="view">
+      <svg viewBox="0 0 220 90" class="spark" aria-hidden="true">
+        <polyline points="0,72 24,66 48,70 72,58 96,54 120,44 144,48 168,34 192,30 220,26"
+                  fill="none" stroke="#d8b25a" stroke-width="2.5" stroke-linejoin="round"/>
+        <polyline points="0,64 24,62 48,58 72,56 96,50 120,46 144,42 168,38 192,36 220,30"
+                  fill="none" stroke="#4fbf8b" stroke-width="1.5" stroke-dasharray="4 4"/>
+      </svg>
+      <h2>Verlauf statt Tabelle</h2>
+      <p>Jede Partie zählt, Rating und Form über die Zeit.</p>
+    </article>
+
+    <article class="view">
+      <div class="bars" aria-hidden="true">
+        <span style="--h:42%"></span><span style="--h:64%"></span><span style="--h:28%"></span>
+        <span style="--h:76%"></span><span style="--h:52%"></span><span style="--h:88%"></span>
+        <span style="--h:36%"></span>
+      </div>
+      <h2>Gegner nach Stärke</h2>
+      <p>Wo du gegen Stärkere gewinnst – und wo du abgibst.</p>
+    </article>
+
+    <article class="view">
+      <div class="ratio" aria-hidden="true"><span></span></div>
+      <h2>FIDE und DWZ</h2>
+      <p>Simuliert nach den Regeln, nicht aus einer Tabelle.</p>
+    </article>
+  </section>
+
+  <section class="steps">
+    <ol>
+      <li><span>1</span>Namen eintragen, Partien laden oder <code>fide.db</code> importieren.</li>
+      <li><span>2</span>Auswertung ansehen, Engine über die auffälligen Stellungen laufen lassen.</li>
+      <li><span>3</span>Befunde als Lichess-Studie exportieren und dort nachspielen.</li>
     </ol>
   </section>
 
-  <section id="daten" class="section highlight">
-    <h2>Deine Daten bleiben bei dir</h2>
-    <div class="split">
-      <div>
-        <p>Partien, Einstellungen und Engine-Cache liegen als SQLite-Datei in der IndexedDB
-          deines Browsers. Es gibt keinen Server, der sie speichert, kein Konto und keinen
-          Upload – auch nicht beim Import einer Datenbankdatei.</p>
-        <ul class="checks">
-          <li>Keine Anmeldung, kein Tracking, keine Werbung</li>
-          <li>Keine externen Schriften, Skripte oder CDNs</li>
-          <li>Netzwerkzugriffe nur zu Lichess und Chess.com – und nur auf deine Aktion</li>
-          <li>Backup als Datei, jederzeit importierbar</li>
-        </ul>
-      </div>
-      <div class="note-box">
-        <p class="note-title">Der Preis der Privatsphäre</p>
-        <p>Weil nichts in einer Cloud liegt, wandern Daten nicht automatisch zwischen Geräten.
-          Ein Browserwechsel oder gelöschte Websitedaten bedeuten: Backup einspielen. Die App
-          erinnert daran und erklärt je Browser, wie man das Löschen beim Schließen verhindert.</p>
-      </div>
-    </div>
+  <section class="privacy">
+    <h2>Alles auf deinem Gerät</h2>
+    <p>Partien, Einstellungen und Engine-Cache liegen in deinem Browser. Kein Server, kein
+      Konto, kein Upload.</p>
+    <ul>
+      <li>Backup als Datei</li>
+      <li>kein Tracking</li>
+      <li>keine externen Schriften</li>
+    </ul>
   </section>
 
-  <section class="section">
-    <h2>Für wen ist das gedacht?</h2>
-    <p class="lead-left">Für Vereinsspieler, die ihre Online-Partien ernst nehmen und wissen
-      wollen, was davon in Richtung FIDE- und DWZ-Zahlen deutet – ohne dafür ein Abo
-      abzuschließen oder ihre Partien in eine Cloud zu geben. Deutschsprachig, quelloffen,
-      ohne kommerzielle Absicht.</p>
+  <section class="limits">
+    <p><span class="limits-label">Bewusst nicht:</span> Game-Review-Ersatz, Trainingsplattform,
+      offizielles FIDE-Rating.</p>
   </section>
 
-  <section class="section cta-final">
-    <h2>Ausprobieren</h2>
-    <p>Die App läuft direkt im Browser. Beim ersten Start führen drei Schritte zur ersten
-      Auswertung.</p>
-    <a class="btn" href="/app.html">Partie-Check öffnen</a>
+  <section class="end">
+    <a class="btn big" href="/app.html">Partie-Check öffnen</a>
   </section>
+
 </main>
 
 <footer class="foot">
-  <div>
-    <span class="logo small">♞</span> Partie-Check – nicht-kommerzielles Hobbyprojekt
-  </div>
+  <span><span class="mark small">♞</span> Partie-Check · Hobbyprojekt, nicht kommerziell</span>
   <nav>
     <a href="/app.html#methodik">Methodik</a>
-    <a href="/app.html#legal">Impressum &amp; Datenschutz</a>
     <a href="/app.html#faq">FAQ</a>
+    <a href="/app.html#legal">Impressum &amp; Datenschutz</a>
     <a href="https://github.com/MarkO75SU/partie-check" target="_blank" rel="noopener">Quellcode</a>
   </nav>
-  <p class="tiny">FIDE-Elo ist eine Schätzung, keine offizielle Wertung. Keine Verbindung zur
-    FIDE, zu Lichess oder zu Chess.com. „FIDE“, „Lichess“ und „Chess.com“ sind Marken ihrer
-    jeweiligen Inhaber.</p>
+  <p class="fine">FIDE-Elo ist eine Schätzung, keine offizielle Wertung. Keine Verbindung zur
+    FIDE, zu Lichess oder Chess.com.</p>
 </footer>
 
 </body>

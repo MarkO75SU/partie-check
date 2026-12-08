@@ -395,18 +395,32 @@ export async function handle(path, opts = {}) {
     const game = games.find((g) => g.id === body.id) ||
       games.find((g) => g.source === "chesscom" && g.id.endsWith(key));
     if (!game) return { ok: false, error: "Partie nicht gefunden." };
-    const pgn = String(game.pgn || "");
+    const pgn = String(game.pgn || "").replace(/\r\n/g, "\n");
     if (!pgn) return { ok: false, error: "Für diese Partie ist kein PGN gespeichert." };
-    // Kopfzeilen und Uhr-Kommentare weg: kuerzere URL, Lichess braucht nur die Zuege.
+
+    // Namen und Ergebnis mitgeben, damit Lichess die Spieler anzeigt.
+    const head = [];
+    for (const key2 of ["White", "Black", "WhiteElo", "BlackElo", "Result", "Date", "Event"]) {
+      const m = new RegExp('^\\[' + key2 + '\\s+"([^"]*)"\\]', "m").exec(pgn);
+      if (m && m[1]) head.push('[' + key2 + ' "' + m[1] + '"]');
+    }
+    // Uhr-Kommentare und Zugnummern weg - die braucht Lichess nicht.
     const moves = pgn
       .replace(/\[[^\]]*\]\s*/g, "")
       .replace(/\{[^}]*\}/g, "")
       .replace(/[0-9]+\.(\.\.)?\s*/g, "")
       .replace(/\s+/g, " ")
       .trim();
-    const url = "https://lichess.org/analysis/pgn/" + encodeURIComponent(moves);
-    return { ok: true, url, url_ok: url.length <= 8000, pgn: moves,
-      source: game.source, game_id: game.id };
+    const withNames = head.length ? head.join("\n") + "\n\n" + moves : moves;
+    const base = "https://lichess.org/analysis/pgn/";
+    let url = base + encodeURIComponent(withNames);
+    // Sehr lange Partien: ohne Kopfzeilen bleibt die URL kuerzer.
+    if (url.length > 6000 && head.length) {
+      url = base + encodeURIComponent(moves);
+      head.length = 0;
+    }
+    return { ok: true, url, url_ok: url.length <= 8000, pgn: withNames,
+      names: head.length > 0, source: game.source, game_id: game.id };
   }
   if (route === "/api/stats") {
     return stats();
