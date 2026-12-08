@@ -52,6 +52,8 @@ Hochladen einer Engine-Datei wird die Datei lokal gelesen – kein Upload.
 
 Impressum, Datenschutzerklärung (inkl. Hosting bei Vercel) und die Credits der
 verwendeten Komponenten stehen in der App unter „Rechtliches & Credits“ (`#legal`).
+Bedienungsfragen – Backup, Engine-Wechsel, Studien, „warum ist die App leer“ – stehen
+gebündelt unter „FAQ“ (`#faq`).
 
 ## Schnellstart
 

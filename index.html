@@ -40,6 +40,7 @@
   <button class="tab" data-tab="engine">Engine</button>
   <button class="tab" data-tab="settings">Einstellungen</button>
   <button class="tab" data-tab="methodik">Methodik</button>
+  <button class="tab" data-tab="faq">FAQ</button>
 </nav>
 
 <main>
@@ -326,22 +327,15 @@
           <code>src/</code>) oder in den Release-Archiven von
           <a href="https://github.com/official-stockfish/Stockfish/releases" target="_blank" rel="noopener">Stockfish</a>.
           Nimm einen <b>WASM-Browser-Build</b> (Dateinamen mit <code>-single</code> bzw.
-          <code>.wasm</code>), keine Windows-/Linux-Binärdatei.</p>
-        <p>Funktioniert haben Builds mit getrennter <code>.js</code> und <code>.wasm</code> sowie
-          Einzeldatei-Builds, die die WASM-Datei schon enthalten. Die Engine muss UCI über
-          <code>postMessage</code> sprechen – das ist bei Stockfish-WASM-Builds der Fall.</p>
+          <code>.wasm</code>), keine Windows-/Linux-Binärdatei. Mehr dazu im
+          <a href="#faq">FAQ</a>.</p>
       </details>
     </div>
     <div class="section">
       <h2>Hinweise</h2>
-      <ul class="muted small">
-        <li><b>Sek./Zug &gt; 0</b> begrenzt die Suche nach Zeit, sonst gilt die Tiefe.</li>
-        <li>Die Einzel-Thread-WASM-Version ignoriert „Threads“ – das ist normal.</li>
-        <li>Eine laufende Analyse wird beim Schließen des Tabs abgebrochen; bereits bewertete Stellungen bleiben erhalten.</li>
-        <li>Für die „verpassten Matts“ genügt ein einmaliger Lauf; danach wird nur noch Neues analysiert.</li>
-        <li>Eine eigene Engine ersetzt nur die Berechnung. Bereits gecachte Stellungen werden
-          nicht neu bewertet – der Cache gehört zur Datenbank, nicht zur Engine.</li>
-      </ul>
+      <p class="muted small">Tiefe oder Sekunden? Was passiert beim Schließen des Tabs? Warum wird
+        „Threads“ ignoriert? Was ändert sich nach einem Engine-Wechsel? Antworten stehen im
+        <a href="#faq">FAQ</a>.</p>
     </div>
   </section>
 
@@ -351,14 +345,9 @@
     <div class="hint-box">
       Die Partien liegen als SQLite-Datei im Speicher dieses Browsers. Löschen der Websitedaten,
       ein anderer Browser oder der Privatmodus bedeuten: Daten weg. Deshalb regelmäßig ein
-      Backup herunterladen. Deine bestehende <code>data/fide.db</code> lässt sich hier 1:1 importieren.
-    </div>
-    <div class="hint-box">
-      <b>Wichtig:</b> Deine Daten hängen an der Adresse dieser Seite. Unter
-      <code>http://localhost:4173</code>, <code>http://127.0.0.1:4173</code> und einer
-      Vercel-Adresse sind das drei getrennte Speicher. Erscheint die App plötzlich leer,
-      sind die Daten meist nicht gelöscht, sondern liegen unter der vorherigen Adresse.
-      Achte deshalb auf denselben Port und lade regelmäßig ein Backup.
+      Backup herunterladen. Eine bestehende <code>data/fide.db</code> lässt sich hier 1:1
+      importieren. Warum die App nach einem Adresswechsel leer wirkt, steht im
+      <a href="#faq">FAQ</a>.
     </div>
     <div class="cards" id="local-cards">
       <div class="card"><div class="card-label">Datenbank</div><div class="card-value" id="local-size">–</div><div class="card-note" id="local-saved">–</div></div>
@@ -420,23 +409,15 @@
         selbst an (max. 30 neue Studien pro Tag).</p>
 
       <div class="hint-box">
-        <b>So bekommst du den Token:</b>
-        <ol class="steps steps-compact">
-          <li><a href="https://lichess.org/account/oauth/token/create?scopes%5B%5D=study%3Awrite&description=Partie-Check" target="_blank" rel="noopener">Token-Seite auf lichess.org öffnen ↗</a> und anmelden.</li>
-          <li>Als Beschreibung z. B. <code>Partie-Check</code> eintragen.</li>
-          <li>Nur den Scope <code>study:write</code> anhaken – mehr braucht die App nicht
-            (kein Zugriff auf Partien, Profil oder Nachrichten).</li>
-          <li>„Create“ klicken und den Token kopieren. Er beginnt mit <code>lip_</code> und wird
-            von Lichess <b>nur einmal</b> angezeigt.</li>
-          <li>Token unten einfügen und „Speichern &amp; prüfen“ klicken.</li>
-        </ol>
+        <b>Token erstellen:</b> auf der
+        <a href="https://lichess.org/account/oauth/token/create?scopes%5B%5D=study%3Awrite&description=Partie-Check" target="_blank" rel="noopener">Token-Seite von lichess.org ↗</a>
+        nur den Scope <code>study:write</code> anhaken, „Create“ klicken, Token kopieren und unten
+        einfügen. Schritt für Schritt: <a href="#faq">FAQ</a>.
       </div>
 
       <div class="hint-box">
-        <b>Wo liegt der Token?</b> Ausschließlich in der lokalen SQLite-Datei dieses Browsers –
-        wie deine Partien. Er wird nur an <code>lichess.org</code> geschickt, nie an einen anderen
-        Server. Er steckt deshalb auch in deinem Backup: bewahre die <code>.db</code>-Datei sicher auf.
-        „Token löschen“ entfernt ihn wieder.
+        <b>Wo liegt der Token?</b> Nur in der lokalen Datenbank dieses Browsers – und damit auch in
+        deinem Backup. Er wird ausschließlich an <code>lichess.org</code> geschickt.
       </div>
 
       <div class="form">
@@ -731,6 +712,255 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
     </div>
   </section>
 
+  <!-- FAQ -->
+  <section id="tab-faq" class="panel">
+    <div class="method">
+      <h1>Häufige Fragen</h1>
+      <p class="muted">Alles, was man zur Bedienung wissen muss, steht hier – die übrigen Tabs
+        zeigen nur die Ergebnisse. Die Formeln selbst stehen unter
+        <a href="#methodik">Methodik</a>.</p>
+
+      <h2>Erste Schritte</h2>
+
+      <details class="faq-item">
+        <summary>Muss ich etwas installieren?</summary>
+        <p>Nein. Die App läuft im Browser. Für den lokalen Start gibt es <code>start_app.bat</code>
+          (Windows) – das braucht Node.js 20 oder neuer, installiert die Abhängigkeiten beim ersten
+          Mal selbst und öffnet danach <code>http://localhost:4173</code>. Alternativ läuft die App
+          unter einer Vercel-Adresse ohne jede Installation.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Woher bekomme ich meine Partien?</summary>
+        <p>Unter „Einstellungen“ den Nutzernamen eintragen und „Herunterladen“ klicken. Lichess
+          wird monatsweise geladen, Chess.com archivweise. Wer bereits eine
+          <code>fide.db</code> hat, importiert sie über „Datenbank importieren“ – ohne dass etwas
+          hochgeladen wird.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Welche Partien werden geladen?</summary>
+        <p>Lichess: standardmäßig nur die Zeitkontrolle <code>600+0</code> (10+0), einstellbar über
+          <code>lichess_tc</code>; leer bedeutet alle. Chess.com: ausschließlich Rapid. Andere
+          Zeitkontrollen lassen sich derzeit nicht mischen.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Müssen Lichess- und Chess.com-Name gleich sein?</summary>
+        <p>Nein. „Nutzername“ gilt für beide Plattformen; daneben gibt es optionale Felder für
+          Lichess und Chess.com. Bleibt ein Feld leer, gilt der gemeinsame Name.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Brauche ich einen Lichess-Token?</summary>
+        <p>Nur für den direkten Studien-Import. Ohne Token funktioniert alles andere; die
+          PGN-Batches für Lichess stehen dann zum Download bereit.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Wie erstelle ich den Lichess-Token?</summary>
+        <p><a href="https://lichess.org/account/oauth/token/create?scopes%5B%5D=study%3Awrite&description=Partie-Check" target="_blank" rel="noopener">Token-Seite öffnen ↗</a>,
+          Beschreibung z. B. „Partie-Check“, <b>nur</b> den Scope <code>study:write</code> anhaken,
+          „Create“ klicken und den Token kopieren (beginnt mit <code>lip_</code>, wird nur einmal
+          angezeigt). Dann unter „Einstellungen → Lichess-API-Token“ einfügen und „Speichern &amp;
+          prüfen“ klicken.</p>
+      </details>
+
+      <h2>Daten, Speicherort, Backup</h2>
+
+      <details class="faq-item">
+        <summary>Wo liegen meine Daten?</summary>
+        <p>Als SQLite-Datei in der IndexedDB deines Browsers. Es gibt keinen Server, keine Konten
+          und keinen Upload. Der Betreiber der Seite kann deine Partien nicht sehen.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum ist die App plötzlich leer, obwohl ich nichts gelöscht habe?</summary>
+        <p>Weil der Speicher an die <b>Adresse</b> gebunden ist. <code>http://localhost:4173</code>,
+          <code>http://127.0.0.1:4173</code>, ein anderer Port und eine Vercel-Adresse sind vier
+          getrennte Speicher. Öffne die App wieder unter der vorherigen Adresse – dann sind die
+          Daten in der Regel noch da. Deshalb nutzt <code>start_app.bat</code> immer denselben Port.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Wie sichere ich meine Daten?</summary>
+        <p>„Einstellungen → Backup herunterladen (.db)“ speichert die komplette Datenbank inklusive
+          Einstellungen und Token. Zurück geht es über „Datenbank importieren“. Ein Backup vor
+          jedem Browserwechsel oder Aufräumen ist die einzige verlässliche Absicherung.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Was ist im Backup enthalten – und was nicht?</summary>
+        <p>Enthalten: Partien, Engine-Cache, alle Einstellungen und der Lichess-Token. Nicht
+          enthalten: eine selbst geladene Engine (eigener Speicher) und der Browserzustand.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Was passiert bei „Alles löschen“?</summary>
+        <p>Partien, Engine-Cache und Einstellungen werden aus der Datenbank entfernt. Eine vorher
+          geladene Engine-Datei bleibt im Browser liegen, wird aber nicht mehr verwendet. Vorher
+          ein Backup herunterladen.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Sehe ich meine Partien auf einem anderen Gerät?</summary>
+        <p>Nein. Daten wandern nicht mit. Übertragen werden sie nur über das Backup: dort
+          herunterladen, hier importieren.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Welche Netzwerkzugriffe gibt es?</summary>
+        <p>Nur <code>lichess.org</code> und <code>api.chess.com</code>, und nur wenn du selbst
+          herunterlädst oder Studien anlegst. Keine Analyse, keine Werbung, keine externen
+          Schriften oder Skripte. Ein vollständiger Seitenaufruf erzeugt ausschließlich Anfragen an
+          die App selbst.</p>
+      </details>
+
+      <h2>Training und Engine</h2>
+
+      <details class="faq-item">
+        <summary>Muss ich die Matterkennung neu anstoßen?</summary>
+        <p>Nein. Figurensicherheit, K+X-Mattsetzen, verpasste Matts und verspielte
+          Gewinnstellungen werden bei jedem Aufruf deterministisch aus den Partien und dem
+          Engine-Cache berechnet. Ein Knopf genügt, um fehlende Bewertungen nachzuholen – bereits
+          bewertete Stellungen werden nie erneut gesucht.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum steht da „13051 Situationen“?</summary>
+        <p>Gezählt wird jede einzelne Stellung mit Materialverlust, nicht jede Partie. Die
+          ausführliche Zeile nennt zusätzlich, auf wie viele Partien sich das verteilt und wie
+          hoch der Schnitt pro betroffener Partie ist.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Was zählt als „verpasstes Matt“?</summary>
+        <p>Die Engine sieht in deiner Stellung ein erzwungenes Matt, du spielst nicht den besten
+          Zug, setzt nicht selbst matt und lässt dem Gegner danach kein Matt. „Matt in N“ zählt
+          Züge aus Sicht des Spielers am Zug.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Wie lange dauert die Analyse?</summary>
+        <p>Schnellanalyse: jede vierte eigene Stellung aus auffälligen Partien, höchstens 400.
+          Tiefe Analyse: jede zweite eigene Stellung aus allen Partien, höchstens 1200. Pro
+          Stellung gilt Tiefe 12 oder 0,25 Sekunden – was zuerst greift.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Was passiert, wenn ich den Tab während der Analyse schließe?</summary>
+        <p>Die laufende Analyse bricht ab. Alles bis dahin Bewertete bleibt im Cache; beim nächsten
+          Lauf geht es an der offenen Stelle weiter.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum wird „Threads“ ignoriert?</summary>
+        <p>Der mitgelieferte Build ist die Einzel-Thread-Version (<code>lite-single</code>); sie
+          kann nur einen Thread nutzen. Das Feld ist für Builds gedacht, die mehrere Threads
+          unterstützen.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Kann ich eine andere Engine verwenden?</summary>
+        <p>Ja, unter „Engine → Eigene Engine verwenden“: Engine-Skript (.js) und falls getrennt die
+          .wasm-Datei auswählen, „Hochladen &amp; testen“ klicken. Die Dateien bleiben im Browser
+          und sind nicht Teil des Backups. Bezugsquellen: npm-Paket <code>stockfish</code> oder die
+          Release-Archive von Stockfish – es muss ein WASM-Build für den Browser sein.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Werden Stellungen nach einem Engine-Wechsel neu bewertet?</summary>
+        <p>Nein. Der Cache gehört zur Datenbank, nicht zur Engine. Wer mit der neuen Engine neu
+          bewerten will, leert zuerst den Engine-Cache.</p>
+      </details>
+
+      <h2>Lichess-Studien</h2>
+
+      <details class="faq-item">
+        <summary>Warum passen nur 63 Partien in eine Studie?</summary>
+        <p>Lichess erlaubt 64 Kapitel pro Studie, und das erste Kapitel ist das leere Startkapitel.
+          Die App teilt größere Sammlungen deshalb automatisch in 63er-Blöcke.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum hört der Import nach 30 Studien auf?</summary>
+        <p>Lichess begrenzt neue Studien auf 30 pro Tag und Konto. Die App legt so viele an wie
+          möglich und sagt dir, wie viele übrig bleiben – am nächsten Tag weiter.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Was macht „leere Kapitel entfernen“?</summary>
+        <p>Es räumt Kapitel ohne Partie aus bestehenden Studien auf, damit die Navigation nicht aus
+          leeren Einträgen besteht. Partien werden dabei nicht verändert.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Kann die App Studien wieder löschen?</summary>
+        <p>Nein – die Lichess-API bietet dafür keinen Endpunkt. Die App legt nur neue Studien an;
+          löschen musst du sie auf lichess.org selbst.</p>
+      </details>
+
+      <h2>Zahlen und Methodik</h2>
+
+      <details class="faq-item">
+        <summary>Ist das FIDE-Elo offiziell?</summary>
+        <p>Nein. Es ist eine Simulation der FIDE-Ratingregeln auf deinen Online-Partien – ohne
+          Ratingperioden, Turnierkategorien oder Inaktivitätsregeln. Ein echtes FIDE-Rating
+          entsteht nur über gewertete OTB-Partien.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum weichen Lichess, Chess.com und FIDE voneinander ab?</summary>
+        <p>Weil die Populationen unterschiedlich sind. Die App rechnet deshalb mit einem
+          niveauabhängigen Offset und zeigt den Plattform-Vergleich getrennt an. Ein echter
+          OTB-Anker lässt sich in den Einstellungen hinterlegen.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum gibt es zwei verschiedene Erwartungswert-Formeln?</summary>
+        <p>Die FIDE-Simulation nutzt die logistische 400-Punkte-Formel der FIDE-Regeln, der
+          Plattform-Vergleich die Normalverteilung. Beide beantworten unterschiedliche Fragen; die
+          Formeln stehen vollständig unter <a href="#methodik">Methodik</a>.</p>
+      </details>
+
+      <h2>Technik und Start</h2>
+
+      <details class="faq-item">
+        <summary>Der Browser öffnet sich beim Start nicht.</summary>
+        <p><code>start_app.bat</code> öffnet ihn erst, wenn der Server antwortet. Klappt das nicht,
+          steht die Adresse im Fenster: <code>http://localhost:4173</code> von Hand öffnen.
+          Voraussetzung ist Node.js 20 oder neuer.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>„Port 4173 ist belegt“ – was tun?</summary>
+        <p>Entweder läuft Partie-Check schon (dann öffnet das Skript nur den Browser) oder ein
+          anderes Programm blockiert den Port. Dieses beenden, nicht auf einen anderen Port
+          ausweichen – sonst findet die App deine Daten nicht.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Welche Browser funktionieren?</summary>
+        <p>Alle aktuellen Chrome-, Edge- und Firefox-Versionen. Safari funktioniert grundsätzlich
+          auch, ist aber nicht getestet. Im Privatmodus wird der Speicher beim Schließen gelöscht –
+          dort bitte nichts Wichtiges sammeln.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Funktioniert die App offline?</summary>
+        <p>Nach dem ersten Laden ja – Analyse, Auswertung und Training laufen lokal. Nur der
+          Partien-Download und der Studien-Import brauchen eine Verbindung.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Ist der Code einsehbar?</summary>
+        <p>Ja, unter GPL-3.0 im
+          <a href="https://github.com/MarkO75SU/partie-check" target="_blank" rel="noopener">Repository</a>.
+          Lizenz und Bestandteile: <a href="#legal">Rechtliches &amp; Credits</a>.</p>
+      </details>
+    </div>
+  </section>
+
   <!-- Impressum, Datenschutz, Credits -->
   <section id="tab-legal" class="panel">
     <div class="method">
@@ -884,6 +1114,7 @@ E-Mail: <a href="mailto:learncode@web.de">learncode@web.de</a></div>
 <footer class="footer">
   <span>Partie-Check · Lichess + Chess.com auswerten · Daten bleiben im Browser</span>
   <a href="#methodik">Methodik &amp; Formeln</a>
+  <a href="#faq">FAQ</a>
   <a href="#legal">Impressum</a>
   <a href="#legal">Datenschutz</a>
   <a href="#legal">Credits</a>
