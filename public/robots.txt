@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+
+# Die App ist eine einzige Seite mit Hash-Navigation; alles Inhaltliche steht
+# in app.html. Beide Seiten sind indexierbar.
+Sitemap: https://partie-check.vercel.app/sitemap.xml

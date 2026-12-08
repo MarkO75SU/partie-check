@@ -5,10 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Partie-Check – Lichess und Chess.com auswerten</title>
 <meta name="description" content="Partie-Check wertet deine Lichess- und Chess.com-Partien aus: Form, Gegnerstärke, Fehler, FIDE-Elo und DWZ. Im Browser, ohne Konto, ohne Upload.">
+<link rel="canonical" href="https://partie-check.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Partie-Check">
+<meta property="og:title" content="Partie-Check – Lichess und Chess.com auswerten">
+<meta property="og:description" content="Form, Gegnerstärke und wiederkehrende Fehler aus beiden Plattformen, dazu FIDE- und DWZ-Schätzung. Läuft im Browser, ohne Konto.">
+<meta property="og:url" content="https://partie-check.vercel.app/">
+<meta property="og:image" content="https://partie-check.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Partie-Check – Lichess und Chess.com auswerten">
+<meta name="twitter:description" content="Form, Gegnerstärke, Fehler, FIDE- und DWZ-Schätzung – lokal im Browser.">
+<meta name="twitter:image" content="https://partie-check.vercel.app/og-image.png">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0c0e12">
+<link rel="manifest" href="/manifest.webmanifest">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Partie-Check",
+  "url": "https://partie-check.vercel.app/",
+  "applicationCategory": "SportsApplication",
+  "operatingSystem": "Web",
+  "inLanguage": "de",
+  "description": "Wertet Lichess- und Chess.com-Partien im Browser aus: Form, Gegnerstärke, Trainingsbefunde, FIDE-Elo- und DWZ-Schätzung. Ohne Konto, ohne Upload.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "isAccessibleForFree": true,
+  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+  "codeRepository": "https://github.com/MarkO75SU/partie-check",
+  "author": { "@type": "Person", "name": "Markus Otterbein" }
+}
+</script>
 <link rel="stylesheet" href="./src/style.css">
 <link rel="stylesheet" href="./src/landing.css">
 </head>
@@ -18,7 +50,7 @@
   <div class="brand">
     <span class="logo">♞</span>
     <div>
-      <h1>Partie-Check</h1>
+      <div class="brand-title">Partie-Check</div>
       <p class="sub">Lichess + Chess.com auswerten · FIDE-Elo schätzen · alles bleibt in deinem Browser</p>
     </div>
   </div>

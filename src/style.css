@@ -35,7 +35,7 @@ body {
 }
 .brand { display: flex; gap: 14px; align-items: center; }
 .logo { font-size: 34px; color: var(--accent); }
-.topbar h1 { margin: 0; font-size: 22px; letter-spacing: -.01em; }
+.topbar h1, .brand-title { margin: 0; font-size: 22px; letter-spacing: -.01em; font-weight: 700; }
 .sub { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
 .topbar-right { display: flex; align-items: center; gap: 14px; }
 
@@ -407,4 +407,13 @@ table.param td.num, table.param th.num { text-align: right; font-variant-numeric
 .footer a { color: var(--accent); }
 @media (max-width: 640px) {
   .footer { padding: 18px 16px 30px; flex-direction: column; gap: 8px; }
+}
+
+/* Seitenueberschrift in Methodik, FAQ und Rechtlichem: h2 statt h1,
+   damit jede Seite genau eine Hauptueberschrift hat. */
+.method .page-title {
+  font-size: 24px;
+  margin: 0 0 8px;
+  padding: 0;
+  border: none;
 }
