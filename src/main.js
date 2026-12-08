@@ -319,7 +319,7 @@ async function loadElo() {
   const datasets = [{
     label: "Simuliertes FIDE-Elo",
     data: result.points.map((p) => ({ x: p.t * 1000, y: p.rating })),
-    borderColor: "#4fbf8b",
+    borderColor: "#39c98a",
     backgroundColor: "rgba(57,201,138,.08)",
     pointRadius: 0,
     borderWidth: 1.8,
@@ -330,7 +330,7 @@ async function loadElo() {
     datasets.push({
       label: "Online-Rating (Roh)",
       data: result.points.map((p) => ({ x: p.t * 1000, y: p.online })),
-      borderColor: "#d8b25a",
+      borderColor: "#4f8cff",
       pointRadius: 0,
       borderWidth: 1,
       tension: 0.15,
@@ -347,11 +347,11 @@ async function loadElo() {
       scales: {
         x: {
           type: "linear",
-          ticks: { color: "#98a1ae", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
+          ticks: { color: "#8b93a1", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
           grid: { color: "rgba(255,255,255,.05)" },
         },
         y: {
-          ticks: { color: "#98a1ae" },
+          ticks: { color: "#8b93a1" },
           grid: { color: "rgba(255,255,255,.05)" },
         },
       },
@@ -405,14 +405,14 @@ async function loadVergleich() {
   const datasets = [{
     label: name + "-Rating",
     data: r.history.map((h) => ({ x: h.t * 1000, y: h.r })),
-    borderColor: "#d8b25a",
+    borderColor: "#4f8cff",
     pointRadius: 0,
     borderWidth: 1.2,
     tension: 0.1,
   }, {
     label: "gleitender Schnitt (50)",
     data: r.history.map((h) => ({ x: h.t * 1000, y: h.ma })),
-    borderColor: "#4fbf8b",
+    borderColor: "#39c98a",
     pointRadius: 0,
     borderWidth: 2,
     tension: 0.2,
@@ -428,10 +428,10 @@ async function loadVergleich() {
       scales: {
         x: {
           type: "linear",
-          ticks: { color: "#98a1ae", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
+          ticks: { color: "#8b93a1", callback: (v) => new Date(v).toLocaleDateString("de-DE", { month: "short", year: "2-digit" }) },
           grid: { color: "rgba(255,255,255,.05)" },
         },
-        y: { ticks: { color: "#98a1ae" }, grid: { color: "rgba(255,255,255,.05)" } },
+        y: { ticks: { color: "#8b93a1" }, grid: { color: "rgba(255,255,255,.05)" } },
       },
       plugins: { legend: { labels: { color: "#e6e8ec" } } },
     },

@@ -5,23 +5,21 @@
   max-width: 760px;
 }
 .hero h1 {
-  font-family: var(--serif);
-  font-weight: 400;
-  font-size: clamp(32px, 4.6vw, 50px);
-  line-height: 1.06;
+  font-weight: 600;
+  font-size: clamp(30px, 4.4vw, 44px);
+  line-height: 1.12;
   letter-spacing: -.015em;
   margin: 0 0 14px;
 }
 .hero .lead {
   color: var(--muted);
-  font-size: 16.5px;
+  font-size: 16px;
   max-width: 56ch;
   margin: 0 0 22px;
 }
 .hero-row { margin-bottom: 26px; }
 
 .hero-cards { margin-bottom: 8px; }
-.hero .card-value { font-size: 26px; }
 
 .cards.three { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
 
