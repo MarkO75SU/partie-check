@@ -50,6 +50,13 @@ async function loadGames(reset) {
   }
 }
 
+/** Notfall: Eroeffnungsname aus dem ECOUrl-Kopf des gespeicherten PGN. */
+function openingFromPgn(pgn) {
+  const m = /\[ECOUrl\s+"[^"]*\/([^/"]+)"\]/.exec(String(pgn || ""));
+  if (!m) return "";
+  return decodeURIComponent(m[1]).replace(/-+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function resultLabel(g) {
   if (g.result === "1/2-1/2") return '<span class="res-draw">Remis</span>';
   const win = (g.result === "1-0" && g.color === "white") ||

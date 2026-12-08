@@ -24,7 +24,39 @@ export function toFide(rating, source, settings) {
 }
 
 /** Zeitkontroll-Filter (leer = alle). Chess.com ist beim Download schon gefiltert. */
+/** Zeitklasse einer Partie (bullet, blitz, rapid, classical, daily/korrespondenz). */
+export function gameClass(g) {
+  const stored = String(g.time_class || "").trim().toLowerCase();
+  if (stored) return stored === "correspondence" ? "daily" : stored;
+  const raw = String(g.time_control || "").trim();
+  const secs = Number((raw.match(/^(\d+)/) || [])[1] || 0);
+  if (!secs) {
+    if (g.source === "chesscom" && raw === "1") return "daily";
+    return "unknown";
+  }
+  if (secs < 180) return "bullet";
+  if (secs < 600) return "blitz";
+  if (secs < 1800) return "rapid";
+  return "classical";
+}
+
+/** Ausgewaehlte Zeitklassen; null = alte Filterregel (nur lichess_tc). */
+export function selectedClasses(settings) {
+  try {
+    const list = JSON.parse(settings.time_classes || "[]");
+    if (Array.isArray(list) && list.length) return list.map((x) => String(x).toLowerCase());
+  } catch (_) {
+    /* unlesbar -> alte Regel */
+  }
+  return null;
+}
+
 export function filterGames(games, settings) {
+  const classes = selectedClasses(settings);
+  if (classes) {
+    return games.filter((g) => classes.includes(gameClass(g)));
+  }
+  // Rueckfall fuer aeltere Einstellungen und die Paritaets-Fixtures.
   const lichessTc = String(settings.lichess_tc || "").trim();
   return games.filter((g) => {
     if (g.source === "lichess" && lichessTc && g.time_control !== lichessTc) return false;

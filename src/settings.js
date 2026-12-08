@@ -21,6 +21,8 @@ export const DEFAULTS = {
   k40_games: "30",
   youth: "false",
   lichess_tc: "600+0",
+  // Ausgewaehlte Zeitklassen; leer = alte Regel ueber lichess_tc.
+  time_classes: '["rapid"]',
   engine_path: "",
   engine_threads: "4",
   engine_hash: "256",

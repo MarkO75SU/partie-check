@@ -108,11 +108,35 @@ export function gameFromHeaders(headers, source, username, opts = {}) {
     user_elo: color === "white" ? whiteElo : blackElo,
     opp_elo: color === "white" ? blackElo : whiteElo,
     time_control: opts.tc || headers.TimeControl || "",
+    time_class: opts.timeClass || classFromEvent(headers.Event) || "",
     termination: headers.Termination || "",
     eco: headers.ECO || "",
-    opening: headers.Opening || "",
+    opening: headers.Opening || openingFromEcoUrl(headers.ECOUrl) || "",
     pgn: "",
   };
+}
+
+/** Lichess schreibt die Zeitklasse in den Event-Tag, z. B. "Rated Blitz game". */
+/** Chess.com liefert den Eroeffnungsnamen nur in der ECO-URL, z. B.
+ *  https://www.chess.com/openings/Italian-Game-Giuoco-Piano */
+function openingFromEcoUrl(url) {
+  const raw = String(url || "").trim();
+  if (!raw) return "";
+  const slug = raw.split("/").filter(Boolean).pop() || "";
+  if (!slug) return "";
+  const words = decodeURIComponent(slug).replace(/-+/g, " ").trim();
+  return words
+    .replace(/\b\w/g, (c) => c.toUpperCase())
+    .replace(/\s*\d+\.\S*.*$/, "")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+function classFromEvent(event) {
+  const m = /(bullet|blitz|rapid|classical|correspondence)/i.exec(String(event || ""));
+  if (!m) return "";
+  const name = m[1].toLowerCase();
+  return name === "correspondence" ? "daily" : name;
 }
 
 /** PGN-Stream in einzelne Partien zerlegen. */
@@ -174,7 +198,6 @@ export async function fetchLichess(username, progressCb) {
     const [cStart, cEnd] = chunks[i];
     const params = new URLSearchParams({
       rated: "true",
-      perfType: "rapid",
       moves: "true",
       clocks: "true",
       opening: "true",
@@ -220,13 +243,13 @@ export async function fetchChesscom(username, delay = 600, progressCb) {
     }
     const batch = [];
     for (const g of data.games || []) {
-      if (g.time_class !== "rapid") continue;
       if (!g.pgn) continue;
       const headers = parseHeaders(g.pgn);
       const game = gameFromHeaders(headers, "chesscom", username, {
         tc: g.time_control,
         endTime: g.end_time,
         gameId: g.uuid,
+        timeClass: g.time_class,
       });
       if (game.color === null) continue;
       game.pgn = g.pgn;

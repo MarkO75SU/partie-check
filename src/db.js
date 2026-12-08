@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS games (
     user_elo INTEGER,
     opp_elo INTEGER,
     time_control TEXT,
+    time_class TEXT,
     termination TEXT,
     eco TEXT,
     opening TEXT,
@@ -133,6 +134,38 @@ function ensureSchema() {
       db.run("UPDATE settings SET value='-150' WHERE key='chesscom_offset'");
     }
     db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('migration_chesscom_offset_v2','1')");
+  }
+  // Migration: Zeitklasse fuer bestehende Datenbanken nachruesten.
+  const cols = db.exec("PRAGMA table_info(games)");
+  const names = cols.length ? cols[0].values.map((v) => v[1]) : [];
+  if (!names.includes("time_class")) {
+    db.run("ALTER TABLE games ADD COLUMN time_class TEXT");
+  }
+  // Migration: Eroeffnungsnamen aus dem ECOUrl-Kopf nachziehen (Chess.com).
+  const openMig = db.exec("SELECT 1 FROM settings WHERE key='migration_opening_v1'");
+  if (!openMig.length) {
+    const rows = db.exec(
+      "SELECT id, pgn FROM games WHERE (opening IS NULL OR opening='') AND pgn LIKE '%ECOUrl%'"
+    );
+    if (rows.length) {
+      const stmt = db.prepare("UPDATE games SET opening=? WHERE id=?");
+      try {
+        for (const [id, pgn] of rows[0].values) {
+          const m = /\[ECOUrl\s+"[^"]*\/([^/"]+)"\]/.exec(String(pgn || ""));
+          if (!m) continue;
+          const name = decodeURIComponent(m[1])
+            .replace(/-+/g, " ")
+            .replace(/\b\w/g, (c) => c.toUpperCase())
+            .replace(/\s*\d+\.\S*.*$/, "")
+            .replace(/\s{2,}/g, " ")
+            .trim();
+          stmt.run([name, id]);
+        }
+      } finally {
+        stmt.free();
+      }
+    }
+    db.run("INSERT OR REPLACE INTO settings(key,value) VALUES('migration_opening_v1','1')");
   }
   schemaReady = true;
 }
@@ -275,15 +308,15 @@ export function getAllSettings() {
 
 const INSERT_GAME = `INSERT OR REPLACE INTO games
   (id, source, played_at, white, black, white_elo, black_elo, result,
-   color, user_elo, opp_elo, time_control, termination, eco, opening, pgn)
-  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
+   color, user_elo, opp_elo, time_control, time_class, termination, eco, opening, pgn)
+  VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`;
 
 function gameTuple(g) {
   return [
     g.id, g.source, g.played_at ?? null, g.white ?? null, g.black ?? null,
     g.white_elo ?? null, g.black_elo ?? null, g.result ?? null, g.color ?? null,
     g.user_elo ?? null, g.opp_elo ?? null, g.time_control ?? null,
-    g.termination ?? null, g.eco ?? null, g.opening ?? null, g.pgn ?? null,
+    g.time_class ?? null, g.termination ?? null, g.eco ?? null, g.opening ?? null, g.pgn ?? null,
   ];
 }
 

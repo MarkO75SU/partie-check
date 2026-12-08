@@ -446,6 +446,16 @@
         <label class="check"><input type="checkbox" id="set-youth"> Jugendwertung (U18, K=40)</label>
       </div>
       <div class="row">
+        <label class="check"><input type="checkbox" id="set-tc-bullet"> Bullet</label>
+        <label class="check"><input type="checkbox" id="set-tc-blitz"> Blitz</label>
+        <label class="check"><input type="checkbox" id="set-tc-rapid"> Rapid</label>
+        <label class="check"><input type="checkbox" id="set-tc-classical"> Klassisch</label>
+        <label class="check"><input type="checkbox" id="set-tc-daily"> Täglich / Fernschach</label>
+      </div>
+      <p class="muted small">Welche Zeitklassen in die Auswertung eingehen. Für die
+        FIDE-Simulation ist eine Klasse am aussagekräftigsten – gemischte Klassen verzerren den
+        Verlauf, weil die Ratings unterschiedliche Spielerpopulationen messen.</p>
+      <div class="row">
         <label>Umrechnung Lichess (Offset)<input type="number" id="set-loffset" step="1"></label>
         <label>Umrechnung Chess.com (Offset)<input type="number" id="set-coffset" step="1"></label>
         <label>Start-Rating (leer = auto)<input type="number" id="set-start" step="1"></label>
@@ -548,8 +558,12 @@
           eigenes Rating und Gegner-Rating. Weichen die Namen auf Lichess und Chess.com ab,
           lassen sich unter „Einstellungen“ getrennte Namen hinterlegen; ein leeres Feld
           verwendet den gemeinsamen Namen.</li>
-        <li><b>Zeitkontrolle:</b> Für Lichess gilt der Filter <code>lichess_tc</code>
-          (Standard <code>600+0</code> = 10+0). Chess.com ist beim Download bereits auf Rapid gefiltert.</li>
+        <li><b>Zeitklassen:</b> Unter „Einstellungen“ wählst du, welche Zeitklassen in die
+          Auswertung eingehen – Bullet, Blitz, Rapid, Klassisch und Täglich/Fernschach.
+          Standard ist Rapid. Beim Download werden alle Klassen geholt und mit ihrer Klasse
+          gespeichert; ausgewertet wird nur, was angehakt ist. Für die FIDE-Simulation ist
+          eine einzelne Klasse am aussagekräftigsten, weil die Ratings unterschiedliche
+          Spielerpopulationen messen.</li>
         <li><b>Reihenfolge:</b> Alle Auswertungen sortieren nach <code>played_at</code>, bei Gleichstand
           nach Partie-ID. Die Ergebnisse sind damit reproduzierbar.</li>
       </ul>
@@ -807,9 +821,11 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
 
       <details class="faq-item">
         <summary>Welche Partien werden geladen?</summary>
-        <p>Lichess: standardmäßig nur die Zeitkontrolle <code>600+0</code> (10+0), einstellbar über
-          <code>lichess_tc</code>; leer bedeutet alle. Chess.com: ausschließlich Rapid. Andere
-          Zeitkontrollen lassen sich derzeit nicht mischen.</p>
+        <p>Geladen werden alle Zeitklassen deines Kontos (Bullet, Blitz, Rapid, Klassisch,
+          Täglich), jeweils nur gewertete Partien. Welche davon die Auswertung nutzt,
+          stellst du unter „Einstellungen“ ein – Standard ist Rapid. Mehrere Klassen
+          gleichzeitig sind möglich, verzerren aber den Rating-Verlauf, weil jede Klasse eine
+          andere Spielerpopulation misst.</p>
       </details>
 
       <details class="faq-item">

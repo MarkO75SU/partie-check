@@ -12,6 +12,14 @@ async function loadSettings() {
   $("#set-chesscom").checked = s.chesscom_enabled === "true";
   $("#set-combine").checked = s.combine_sources === "true";
   $("#set-youth").checked = s.youth === "true";
+  const classes = (() => {
+    try { return JSON.parse(s.time_classes || "[]"); } catch (_) { return []; }
+  })();
+  const picked = classes.length ? classes : ["rapid"];
+  for (const name of ["bullet", "blitz", "rapid", "classical", "daily"]) {
+    const box = $("#set-tc-" + name);
+    if (box) box.checked = picked.includes(name);
+  }
   $("#set-loffset").value = s.lichess_offset;
   $("#set-coffset").value = s.chesscom_offset;
   $("#set-start").value = s.start_rating || "";
@@ -40,6 +48,10 @@ $("#btn-save-settings").addEventListener("click", async () => {
     chesscom_enabled: $("#set-chesscom").checked,
     combine_sources: $("#set-combine").checked,
     youth: $("#set-youth").checked,
+    time_classes: JSON.stringify(
+      ["bullet", "blitz", "rapid", "classical", "daily"]
+        .filter((name) => $("#set-tc-" + name)?.checked)
+    ) || '["rapid"]',
     lichess_offset: $("#set-loffset").value,
     chesscom_offset: $("#set-coffset").value,
     start_rating: $("#set-start").value,
