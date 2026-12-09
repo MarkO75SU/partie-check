@@ -51,6 +51,11 @@ function idbOpen() {
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
+    // Tritt auf, wenn ein anderer Tab die Datenbank noch offen haelt und ein
+    // Versionswechsel ansteht. Ohne Behandlung wartet der Browser endlos.
+    req.onblocked = () => reject(new Error(
+      "Der Browser-Speicher ist von einem anderen Tab blockiert. Bitte andere " +
+      "Partie-Check-Tabs schliessen und die Seite neu laden."));
   });
 }
 

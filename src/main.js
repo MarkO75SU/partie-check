@@ -83,9 +83,11 @@ async function init() {
 
 init().catch((err) => {
   console.error(err);
+  const msg = err && err.message ? err.message : String(err);
   document.body.insertAdjacentHTML("afterbegin",
     '<div class="notice"><span class="x-red">✕</span> Start fehlgeschlagen: ' +
-    esc(err.message || err) + "</div>");
+    esc(msg) + " – bei Speicherproblemen hilft: andere Tabs schliessen, " +
+    "Seite neu laden, im Zweifel Privatmodus beenden.</div>");
 });
 
 export { renderOnboarding };
