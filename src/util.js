@@ -72,6 +72,19 @@ export function roundHalfUp(value, digits = 0) {
   return Math.sign(x) * (Math.floor(Math.abs(x) * f + 0.5) / f);
 }
 
+/**
+ * Stabiler Fingerabdruck einer Studien-Sammlung (sortierte Partie-IDs).
+ * Liegt hier, weil er ohne Datenbank testbar sein soll.
+ */
+export function studyFingerprint(ids) {
+  const text = ids.slice().sort().join("|");
+  let hash = 5381;
+  for (let i = 0; i < text.length; i++) {
+    hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(36) + "-" + ids.length.toString(36);
+}
+
 export function isTrue(value) {
   return String(value).trim().toLowerCase() === "true";
 }

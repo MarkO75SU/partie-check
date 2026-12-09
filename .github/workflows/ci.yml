@@ -26,6 +26,9 @@ jobs:
       - name: Playwright installieren
         run: npx playwright install --with-deps chromium
 
+      - name: Unit-Tests der Rechenkerne
+        run: npm run test:unit
+
       - name: Paritaet gegen das Python-Orakel
         run: npm test
 

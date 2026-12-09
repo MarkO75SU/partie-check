@@ -15,7 +15,8 @@
     "engine:copy": "node scripts/copy-engine.mjs",
     "fixtures": "python tests/make_fixtures.py",
     "test": "node tests/parity.mjs",
-    "test:ui": "playwright test"
+    "test:ui": "playwright test",
+    "test:unit": "node --test tests/unit/*.test.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

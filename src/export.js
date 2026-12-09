@@ -9,6 +9,7 @@
 import * as db from "./db.js";
 import { replayCached, weakOpenings } from "./detectors.js";
 import { parseHeaders, parseMoves, splitPgnStream } from "./pgn.js";
+import { studyFingerprint } from "./util.js";
 
 export const API = "https://lichess.org";
 export const STUDY_MAX_CHAPTERS = 64;
@@ -96,15 +97,7 @@ export function pgnWithPlayers(game) {
   return '[Event "' + label + '"]\n' + raw;
 }
 
-/** Stabiler Fingerabdruck einer Studien-Sammlung (sortierte Partie-IDs). */
-export function studyFingerprint(ids) {
-  const text = ids.slice().sort().join("|");
-  let hash = 5381;
-  for (let i = 0; i < text.length; i++) {
-    hash = ((hash * 33) ^ text.charCodeAt(i)) >>> 0;
-  }
-  return hash.toString(36) + "-" + ids.length.toString(36);
-}
+export { studyFingerprint };
 
 let blobUrls = [];
 

@@ -780,6 +780,7 @@ Beide Anbieter können ihre APIs ändern. Ändert sich ein Format, schlägt es z
 | `npm run preview` | gebaute App, Port 4173 |
 | `npm run fixtures` | `python tests/make_fixtures.py` |
 | `npm test` | Paritätstest |
+| `npm run test:unit` | Unit-Tests der Rechenkerne (Node, ohne Fixtures) |
 | `npm run test:ui` | Playwright (startet Preview selbst) |
 
 ## 8.3 Deployment
