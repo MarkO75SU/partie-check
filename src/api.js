@@ -31,6 +31,8 @@ const cache = {
   missed: null,
   exercises: null,
   flags: null,
+  digests: null,
+  evalSig: null,
   warmed: false,
 };
 
@@ -42,40 +44,76 @@ export function getReplayState() {
 }
 
 /** Signatur der abgeleiteten Ergebnisse: aendert sich nur, wenn neu gerechnet werden muss. */
-function derivedSignature() {
-  return [dataState(), replaySignature(), db.evalCount(), "v1"].join("|");
+/* Zwei Signaturen: Partiezustand (ohne Engine) und zusaetzlich Bewertungen. */
+function gameSignature() {
+  return [dataState(), replaySignature(), "v2"].join("|");
+}
+
+function evalSignature() {
+  return [gameSignature(), db.evalCount()].join("|");
 }
 
 /** Gespeicherte Auswertungen uebernehmen - spart das Nachspielen nach einem Reload. */
 async function hydrateDerived() {
   try {
     const stored = await db.loadDerived();
-    if (!stored || stored.sig !== derivedSignature()) return false;
-    cache.pass1 = stored.pass1 || null;
-    cache.missed = stored.missed || null;
+    if (!stored || stored.sigGame !== gameSignature()) return false;
+
+    const digests = stored.digests || {};
+    cache.digests = new Map();
+    for (const [id, d] of Object.entries(digests)) {
+      cache.digests.set(id, {
+        user_fens: d.f || [],
+        user_moves: d.m || [],
+        user_win: Boolean(d.w),
+      });
+    }
     cache.flags = new Map(Object.entries(stored.flags || {}));
+    cache.pass1 = stored.pass1 || null;
+    cache.missed = stored.sigEval === evalSignature() ? stored.missed || null : null;
+    cache.evalSig = stored.sigEval || null;
+
     cache.warmed = true;
     replayState.state = "done";
     replayState.done = 0;
     replayState.total = 0;
-    return Boolean(cache.pass1 && cache.missed);
+    return Boolean(cache.pass1);
   } catch (_) {
     return false;
   }
 }
 
+/** Zugdaten einer Partie aus dem Speicher (sonst Nachspielen). */
+function digestFor(g) {
+  if (cache.digests && cache.digests.has(g.id)) return cache.digests.get(g.id);
+  return replayCached(g);
+}
+
 /** Ergebnisse sichern (nur nach vollstaendigem Durchlauf sinnvoll). */
 async function persistDerived(games) {
-  if (!cache.warmed || !cache.pass1 || !cache.missed) return;
+  if (!cache.warmed || !cache.pass1) return;
   try {
     const evals = db.loadAllEvals();
     const flags = {};
-    for (const g of games || []) flags[g.id] = gameFlags(g, evals);
+    const digests = {};
+    for (const g of games || []) {
+      flags[g.id] = gameFlags(g, evals);
+      const ev = digestFor(g);
+      if (ev) {
+        digests[g.id] = {
+          f: ev.user_fens || [],
+          m: ev.user_moves || [],
+          w: ev.user_win ? 1 : 0,
+        };
+      }
+    }
     await db.saveDerived({
-      sig: derivedSignature(),
+      sigGame: gameSignature(),
+      sigEval: evalSignature(),
       pass1: cache.pass1,
       missed: cache.missed,
       flags,
+      digests,
       saved_at: Date.now(),
     });
   } catch (_) {
@@ -554,10 +592,15 @@ export async function handle(path, opts = {}) {
     if (cache.pass1 === null) {
       cache.pass1 = runPass1(games, name, db.getAllSettings(), { extra: true });
     }
+    // Engine-Funde ohne Replay berechnen: die Zugdaten liegen im Speicher.
+    if (cache.missed === null && db.evalCount() > 0) {
+      cache.missed = missedMates(games, name, db.loadAllEvals(), digestFor);
+    }
     let findings = cache.pass1.slice();
     if (url.searchParams.get("deep") === "true" || db.evalCount() > 0) {
       findings = findings.concat(runPass2(games, name, db.loadAllEvals()));
     }
+    cache.evalSig = evalSignature();
     await persistDerived(games);
     return { findings: attachColors(findings, games), eval_count: db.evalCount() };
   }
@@ -583,7 +626,7 @@ export async function handle(path, opts = {}) {
     const games = filterGames(cachedGames(), settings);
     await ensureReplay(games);
     if (cache.missed === null) {
-      cache.missed = missedMates(games, name, db.loadAllEvals());
+      cache.missed = missedMates(games, name, db.loadAllEvals(), digestFor);
     }
     let items = cache.missed;
     const source = url.searchParams.get("source");

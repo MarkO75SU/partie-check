@@ -61,7 +61,7 @@ export function collect(games, username, evals = db.loadAllEvals()) {
     }
 
     const opening = g.opening || g.eco;
-    if (opening && weak.has(opening)) tags.opening = "Eroeffnung: " + opening;
+    if (opening && weak.has(opening)) tags.opening = "Eröffnung: " + opening;
 
     if (Object.keys(tags).length) out.push({ game: g, tags });
   }
@@ -184,7 +184,7 @@ export async function testToken(token) {
     headers: { "Content-Type": "text/plain" },
     body: String(token || "").trim(),
   });
-  if (!res.ok) throw new Error("HTTP " + res.status + " beim Pruefen des Tokens");
+  if (!res.ok) throw new Error("HTTP " + res.status + " beim Prüfen des Tokens");
   const data = await res.json();
   const info = data[String(token || "").trim()];
   if (!info) {

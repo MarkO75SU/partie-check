@@ -344,25 +344,113 @@ tr.empty-row td { color: var(--muted); opacity: .55; }
 .export-list { margin: 8px 0 0; padding-left: 20px; }
 .export-list li { margin: 4px 0; }
 
+/* Hilfsklassen: Textfassungen je Bildschirmbreite. */
+.only-mobile { display: none; }
+.m-only { display: none; }
+
 @media (max-width: 640px) {
-  .topbar { padding: 14px 16px; align-items: flex-start; flex-wrap: wrap; gap: 10px; }
-  .topbar h1 { font-size: 19px; }
-  .sub { font-size: 12px; }
-  .topbar-right { width: 100%; justify-content: flex-start; }
-  .badge { padding: 8px 12px; text-align: left; }
-  .badge .big { font-size: 18px; display: inline-block; margin-right: 8px; }
-  .notice { padding: 10px 16px; }
-  .notice button { min-height: 38px; padding: 8px 12px; }
-  #banner-local { min-height: 38px; }
+  .only-wide { display: none; }
+  .only-mobile { display: inline; }
+  .m-only { display: inline; }
 
-  /* Alle Tabs sichtbar: umbrechen statt seitlich wegscrollen */
-  .tabs { flex-wrap: wrap; padding: 6px 12px; gap: 4px 6px; overflow-x: visible; }
-  .tab { padding: 10px 12px; min-height: 40px; border-radius: 8px; }
-  .tab.active { background: rgba(79, 140, 255, .12); }
+  /* Kopfbereich: eine Zeile statt 150 px */
+  .topbar { padding: 10px 14px; align-items: center; flex-wrap: nowrap; gap: 10px; }
+  .brand { gap: 10px; min-width: 0; }
+  .logo { font-size: 26px; }
+  .topbar h1 { font-size: 18px; }
+  .sub { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-right { width: auto; flex: 0 0 auto; }
+  .badge { padding: 6px 10px; text-align: right; white-space: nowrap; }
+  .badge .big { font-size: 16px; display: inline-block; margin-right: 6px; }
+  .badge .lbl { font-size: 11px; }
 
-  main { padding: 18px 14px 50px; }
-  .card-value { font-size: 24px; }
-  .chart-wrap { height: 320px; }
+  /* Lokal-Hinweis: zwei Zeilen, Knopf daneben */
+  .notice { padding: 8px 14px; gap: 10px; align-items: center; flex-wrap: nowrap; font-size: 12px; line-height: 1.35; }
+  .notice > span { flex: 1 1 auto; min-width: 0; }
+  .notice .link-btn { flex: 0 0 auto; }
+  .notice button { min-height: 34px; padding: 6px 10px; }
+  #banner-local { min-height: 34px; }
+
+  /* Tabs: eine Zeile, seitlich wischbar, bleibt beim Scrollen oben */
+  .tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0 10px;
+    gap: 2px;
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  /* Rechter Rand läuft aus: zeigt, dass weitere Tabs wischbar sind. */
+  .tabs {
+    -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 22px), transparent);
+  }
+  .tab { padding: 12px 11px; min-height: 44px; flex: 0 0 auto; }
+  .tab.active { background: rgba(79, 140, 255, .12); border-radius: 8px; }
+
+  main { padding: 14px 12px 40px; }
+  .section { margin-top: 20px; }
+  /* Panel-Überschrift ohne Browser-Standardabstand: kein Loch unter den Tabs */
+  .panel > h2:first-child, .panel > .page-title:first-child { margin-top: 0; font-size: 22px; }
+
+  /* Kennzahlen: zwei je Zeile statt vier untereinander */
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .card { padding: 10px 11px; border-radius: 10px; }
+  .card-label { font-size: 10.5px; letter-spacing: .03em; }
+  .card-value { font-size: 20px; margin: 2px 0; }
+  .card-note { font-size: 11px; line-height: 1.3; }
+
+  .toolbar { gap: 8px 10px; }
+  .toolbar label { font-size: 12px; }
+  .toolbar select, .toolbar input[type=text], .toolbar input[type=number] { min-width: 0; max-width: 100%; }
+  .form select, .form input[type=text], .form input[type=number], .form input[type=password] { width: 100%; }
+  .chart-wrap { height: 300px; padding: 10px; }
+
+  /* Fließtext etwas kleiner: weniger Scrollen, gleiche Lesbarkeit */
+  .panel .muted.small { font-size: 12px; }
+  .finding p { font-size: 13px; }
+
+  /* Partien-Tabelle: pro Partie eine Karte, keine gequetschten Spalten */
+  .table-wrap-games { background: none; border: none; border-radius: 0; overflow: visible; }
+  #g-table, #g-table tbody { display: block; }
+  #g-table thead { display: none; }
+  #g-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "opp result" "link link" "flags flags" "opening opening";
+    gap: 2px 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+  #g-table td { display: block; padding: 0; border: none; }
+  #g-table .c-opp { grid-area: opp; }
+  #g-table .c-opp .subline { font-size: 11.5px; }
+  #g-table .c-result { grid-area: result; text-align: right; }
+  #g-table .c-link { grid-area: link; display: flex; flex-wrap: wrap; gap: 0 14px; }
+  #g-table .c-flags { grid-area: flags; margin-top: 4px; }
+  #g-table .c-opening { grid-area: opening; font-size: 11.5px; }
+  #g-table .c-date, #g-table .c-source, #g-table .c-color { display: none; }
+  #g-table .flag { font-size: 10.5px; }
+
+  /* Tabellen ohne Karten-Layout: seitlich scrollen statt quetschen */
+  #cmp-table { min-width: 560px; }
+  table.param { display: block; overflow-x: auto; white-space: nowrap; }
+
+  /* Trainingsbretter: zwei je Zeile, feste Groesse */
+  .mm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .mm-item { padding: 8px; }
+  .mm-item .cg-wrap { width: 140px; height: 140px; }
+  .finding { padding: 12px 13px; }
+  .finding .examples { gap: 10px; }
+  .ex-board .cg-wrap { width: 140px; height: 140px; }
+  .ex-board .cap { max-width: 140px; }
 }
 
 /* Methodik */
@@ -416,8 +504,14 @@ table.param td.num, table.param th.num { text-align: right; font-variant-numeric
 }
 .footer a { color: var(--accent); }
 @media (max-width: 640px) {
-  .footer { padding: 18px 16px 30px; flex-direction: column; gap: 2px; }
-  .footer a { padding: 9px 0; min-height: 38px; display: inline-flex; align-items: center; }
+  .footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+    padding: 16px 14px 30px;
+  }
+  .footer > span { grid-column: 1 / -1; }
+  .footer a { padding: 9px 0; min-height: 40px; display: flex; align-items: center; }
 }
 
 /* Seitenueberschrift in Methodik, FAQ und Rechtlichem: h2 statt h1,

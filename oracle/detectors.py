@@ -18,8 +18,8 @@ PIECE_VALUES = {chess.PAWN: 1, chess.KNIGHT: 3, chess.BISHOP: 3,
 COMBO_NAMES = {
     frozenset({chess.QUEEN}): ("K+D", "Mattsetzen mit Dame"),
     frozenset({chess.ROOK}): ("K+T", "Mattsetzen mit Turm"),
-    frozenset({chess.BISHOP, chess.BISHOP}): ("K+L+L", "Mattsetzen mit zwei Laeufern"),
-    frozenset({chess.KNIGHT, chess.BISHOP}): ("K+S+L", "Mattsetzen mit Springer und Laeufer"),
+    frozenset({chess.BISHOP, chess.BISHOP}): ("K+L+L", "Mattsetzen mit zwei Läufern"),
+    frozenset({chess.KNIGHT, chess.BISHOP}): ("K+S+L", "Mattsetzen mit Springer und Läufer"),
 }
 
 
@@ -208,9 +208,9 @@ def run_pass1(games, username):
             "count": blunders_total,
             "examples": blunders_examples,
             "text": ("In %d Situationen hast du eine Figur oder einen Bauern ohne Kompensation "
-                     "verloren (haengende Figur). Uebe, nach jedem Zug zu pruefen: Was ist "
-                     "angegriffen, was haengt, was kann der Gegner als Naechstes schlagen?") % blunders_total,
-            "links": [{"label": "Lichess-Puzzle: Haengende Figur",
+                     "verloren (hängende Figur). Übe, nach jedem Zug zu prüfen: Was ist "
+                     "angegriffen, was hängt, was kann der Gegner als Nächstes schlagen?") % blunders_total,
+            "links": [{"label": "Lichess-Puzzle: Hängende Figur",
                        "url": "https://lichess.org/training/hangingPiece"}],
         })
 
@@ -248,9 +248,9 @@ def run_pass1(games, username):
             "count": total,
             "examples": mate_examples.get(label, []),
             "text": ("Von %d Endspielen %s hast du %d nicht sauber zu Ende gespielt "
-                     "(%d mal Patt, %d mal nicht verwandelt). Uebe genau dieses Mattsetzen "
-                     "gegen einen nackten Koenig.") % (total, label, bad, a["patt"], a["failed"]),
-            "links": [{"label": "Lichess-Practice: Mattsetzen ueben",
+                     "(%d mal Patt, %d mal nicht verwandelt). Übe genau dieses Mattsetzen "
+                     "gegen einen nackten König.") % (total, label, bad, a["patt"], a["failed"]),
+            "links": [{"label": "Lichess-Practice: Mattsetzen üben",
                        "url": "https://lichess.org/practice"},
                       {"label": "Lichess-Puzzle: Matt in 1",
                        "url": "https://lichess.org/training/mateIn1"}],
@@ -260,17 +260,17 @@ def run_pass1(games, username):
     weak = weak_openings(games)
     if weak:
         top = weak[:3]
-        txt = "Diese Eroeffnungen laufen fuer dich schlecht: "
+        txt = "Diese Eroeffnungen laufen für dich schlecht: "
         txt += ", ".join("%s (%.0f%%, %d Partien)" % (w["name"], w["score"] * 100, w["n"]) for w in top)
         txt += (". Studiere die Hauptvarianten dieser Eroeffnungen oder wechsle bewusst "
                 "auf ein System, das dir besser liegt.")
         findings.append({
             "kind": "opening",
-            "title": "Eroeffnungs-Schwaeche",
+            "title": "Eröffnungs-Schwäche",
             "count": len(weak),
             "examples": [],
             "text": txt,
-            "links": [{"label": "Lichess-Analysebrett (mit Eroeffnungs-Explorer)",
+            "links": [{"label": "Lichess-Analysebrett (mit Eröffnungs-Explorer)",
                        "url": "https://lichess.org/analysis"}],
         })
 
@@ -292,8 +292,8 @@ def run_pass1(games, username):
             "count": time_total,
             "examples": [],
             "text": ("Du hast %d Partien auf Zeit verloren (%d davon mit Materialvorteil!). "
-                     "Uebe schnelleres Abspielen bekannter Stellungen oder waere bewusst "
-                     "eine groessere Zeitreserve in der Eroeffnung.") % (time_total, time_ahead),
+                     "Übe schnelleres Abspielen bekannter Stellungen oder wäre bewusst "
+                     "eine größere Zeitreserve in der Eröffnung.") % (time_total, time_ahead),
             "links": [{"label": "Lichess-Practice (schnelle Muster)",
                        "url": "https://lichess.org/practice"}],
         })
@@ -396,8 +396,8 @@ def run_pass2(games, username):
             "title": "Matt verpasst",
             "count": len(missed_mates),
             "examples": missed_mates[:5],
-            "text": ("In %d Stellungen war ein erzwungenes Matt moeglich, du hast es aber "
-                     "uebersehen. Uebe Mattbilder und Taktik: ein-, zwei- und dreizuegige Matts.") % len(missed_mates),
+            "text": ("In %d Stellungen war ein erzwungenes Matt möglich, du hast es aber "
+                     "übersehen. Übe Mattbilder und Taktik: ein-, zwei- und dreizügige Matts.") % len(missed_mates),
             "links": [{"label": "Lichess-Puzzle: Matt in 1",
                        "url": "https://lichess.org/training/mateIn1"},
                       {"label": "Lichess-Puzzle: Matt in 2",
@@ -410,7 +410,7 @@ def run_pass2(games, username):
             "count": len(squandered),
             "examples": squandered[:5],
             "text": ("In %d Partien hattest du laut Engine klaren Vorteil, konntest ihn aber "
-                     "nicht verwerten. Uebe das Abwickeln von Gewinnstellungen und die "
+                     "nicht verwerten. Übe das Abwickeln von Gewinnstellungen und die "
                      "Endspieltechnik (Umwandlung, Freibauern).") % len(squandered),
             "links": [{"label": "Lichess-Practice: Endspiele",
                        "url": "https://lichess.org/practice"}],

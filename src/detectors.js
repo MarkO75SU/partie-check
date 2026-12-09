@@ -16,8 +16,8 @@ const PIECE_VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 const COMBO_NAMES = {
   q: ["K+D", "Mattsetzen mit Dame"],
   r: ["K+T", "Mattsetzen mit Turm"],
-  b: ["K+L+L", "Mattsetzen mit zwei Laeufern"],
-  bn: ["K+S+L", "Mattsetzen mit Springer und Laeufer"],
+  b: ["K+L+L", "Mattsetzen mit zwei Läufern"],
+  bn: ["K+S+L", "Mattsetzen mit Springer und Läufer"],
 };
 
 /** Material und Figurenarten direkt aus dem FEN lesen (schneller als board()). */
@@ -318,9 +318,9 @@ export function runPass1(games, username, settings = {}, opts = {}) {
       count: blundersTotal,
       examples: blundersExamples,
       text: `In ${blundersTotal} Situationen hast du eine Figur oder einen Bauern ohne Kompensation ` +
-        "verloren (haengende Figur). Uebe, nach jedem Zug zu pruefen: Was ist " +
-        "angegriffen, was haengt, was kann der Gegner als Naechstes schlagen?",
-      links: [{ label: "Lichess-Puzzle: Haengende Figur", url: "https://lichess.org/training/hangingPiece" }],
+        "verloren (hängende Figur). Übe, nach jedem Zug zu prüfen: Was ist " +
+        "angegriffen, was hängt, was kann der Gegner als Nächstes schlagen?",
+      links: [{ label: "Lichess-Puzzle: Hängende Figur", url: "https://lichess.org/training/hangingPiece" }],
     };
     // Nur fuer die Oberflaeche: Verteilung auf Partien macht die Zahl einordbar.
     // Der Paritaetstest ruft ohne `opts` auf und vergleicht unveraendert.
@@ -329,10 +329,10 @@ export function runPass1(games, username, settings = {}, opts = {}) {
       finding.total_games = filtered.length;
       finding.per_game = Math.round(perGame * 10) / 10;
       finding.text = `In ${blundersTotal} Situationen hast du eine Figur oder einen Bauern ohne ` +
-        `Kompensation verloren (haengende Figur) – verteilt auf ${blundersGames} von ` +
+        `Kompensation verloren (hängende Figur) – verteilt auf ${blundersGames} von ` +
         `${filtered.length} Partien, also Ø ${String(perGame.toFixed(1)).replace(".", ",")} ` +
-        "pro betroffener Partie. Uebe, nach jedem Zug zu pruefen: Was ist angegriffen, " +
-        "was haengt, was kann der Gegner als Naechstes schlagen?";
+        "pro betroffener Partie. Übe, nach jedem Zug zu prüfen: Was ist angegriffen, " +
+        "was hängt, was kann der Gegner als Nächstes schlagen?";
     }
     findings.push(finding);
   }
@@ -379,10 +379,10 @@ export function runPass1(games, username, settings = {}, opts = {}) {
       count: a.total,
       examples: mateExamples.get(label) || [],
       text: `Von ${a.total} Endspielen ${label} hast du ${bad} nicht sauber zu Ende gespielt ` +
-        `(${a.patt} mal Patt, ${a.failed} mal nicht verwandelt). Uebe genau dieses Mattsetzen ` +
-        "gegen einen nackten Koenig.",
+        `(${a.patt} mal Patt, ${a.failed} mal nicht verwandelt). Übe genau dieses Mattsetzen ` +
+        "gegen einen nackten König.",
       links: [
-        { label: "Lichess-Practice: Mattsetzen ueben", url: "https://lichess.org/practice" },
+        { label: "Lichess-Practice: Mattsetzen üben", url: "https://lichess.org/practice" },
         { label: "Lichess-Puzzle: Matt in 1", url: "https://lichess.org/training/mateIn1" },
       ],
     });
@@ -392,17 +392,17 @@ export function runPass1(games, username, settings = {}, opts = {}) {
   const weak = weakOpenings(filtered);
   if (weak.length) {
     const top = weak.slice(0, 3);
-    let txt = "Diese Eroeffnungen laufen fuer dich schlecht: ";
+    let txt = "Diese Eroeffnungen laufen für dich schlecht: ";
     txt += top.map((w) => `${w.name} (${pyFixed(w.score * 100, 0)}%, ${w.n} Partien)`).join(", ");
     txt += ". Studiere die Hauptvarianten dieser Eroeffnungen oder wechsle bewusst " +
       "auf ein System, das dir besser liegt.";
     findings.push({
       kind: "opening",
-      title: "Eroeffnungs-Schwaeche",
+      title: "Eröffnungs-Schwäche",
       count: weak.length,
       examples: [],
       text: txt,
-      links: [{ label: "Lichess-Analysebrett (mit Eroeffnungs-Explorer)", url: "https://lichess.org/analysis" }],
+      links: [{ label: "Lichess-Analysebrett (mit Eröffnungs-Explorer)", url: "https://lichess.org/analysis" }],
     });
   }
 
@@ -424,8 +424,8 @@ export function runPass1(games, username, settings = {}, opts = {}) {
       count: timeTotal,
       examples: [],
       text: `Du hast ${timeTotal} Partien auf Zeit verloren (${timeAhead} davon mit Materialvorteil!). ` +
-        "Uebe schnelleres Abspielen bekannter Stellungen oder waere bewusst " +
-        "eine groessere Zeitreserve in der Eroeffnung.",
+        "Übe schnelleres Abspielen bekannter Stellungen oder wäre bewusst " +
+        "eine größere Zeitreserve in der Eröffnung.",
       links: [{ label: "Lichess-Practice (schnelle Muster)", url: "https://lichess.org/practice" }],
     });
   }
@@ -434,11 +434,12 @@ export function runPass1(games, username, settings = {}, opts = {}) {
 }
 
 /** Engine-Funde: verpasste Matts und verspielte Gewinnstellungen. */
-export function engineHits(games, username, evals) {
+export function engineHits(games, username, evals, digest = null) {
   const missed = [];
   const squandered = [];
   for (const g of games) {
-    const ev = replayCached(g);
+    // digest liefert die bereits gespeicherten Zugdaten (ohne chess.js-Replay).
+    const ev = digest ? digest(g) : replayCached(g);
     if (!ev) continue;
     const moves = ev.user_moves || [];
     (ev.user_fens || []).forEach((fen, idx) => {
@@ -503,8 +504,8 @@ export function engineHits(games, username, evals) {
 }
 
 /** Alle verpassten Matts, sortiert nach Mattdistanz (kuerzeste zuerst). */
-export function missedMates(games, username, evals) {
-  const { missed } = engineHits(games, username, evals);
+export function missedMates(games, username, evals, digest = null) {
+  const { missed } = engineHits(games, username, evals, digest);
   missed.sort((a, b) => a.mate_in - b.mate_in || (b.played_at || 0) - (a.played_at || 0));
   return missed;
 }
@@ -533,8 +534,8 @@ export function runPass2(games, username, evals) {
       title: "Matt verpasst",
       count: missed.length,
       examples: missed.slice(0, 5),
-      text: `In ${missed.length} Stellungen war ein erzwungenes Matt moeglich, du hast es aber ` +
-        "uebersehen. Uebe Mattbilder und Taktik: ein-, zwei- und dreizuegige Matts.",
+      text: `In ${missed.length} Stellungen war ein erzwungenes Matt möglich, du hast es aber ` +
+        "übersehen. Übe Mattbilder und Taktik: ein-, zwei- und dreizügige Matts.",
       links: [
         { label: "Lichess-Puzzle: Matt in 1", url: "https://lichess.org/training/mateIn1" },
         { label: "Lichess-Puzzle: Matt in 2", url: "https://lichess.org/training/mateIn2" },
@@ -548,7 +549,7 @@ export function runPass2(games, username, evals) {
       count: squandered.length,
       examples: squandered.slice(0, 5),
       text: `In ${squandered.length} Partien hattest du laut Engine klaren Vorteil, konntest ihn aber ` +
-        "nicht verwerten. Uebe das Abwickeln von Gewinnstellungen und die " +
+        "nicht verwerten. Übe das Abwickeln von Gewinnstellungen und die " +
         "Endspieltechnik (Umwandlung, Freibauern).",
       links: [{ label: "Lichess-Practice: Endspiele", url: "https://lichess.org/practice" }],
     });

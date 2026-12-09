@@ -23,12 +23,19 @@ export function resolveHash(raw = location.hash.replace("#", "")) {
 
 export function activateTab(name, scrollTo = null) {
   const $ = (sel) => document.querySelector(sel);
-  document.querySelectorAll(".tab").forEach((x) => {
+  const buttons = document.querySelectorAll(".tab");
+  buttons.forEach((x) => {
     x.classList.toggle("active", x.dataset.tab === name);
   });
   document.querySelectorAll(".panel").forEach((x) => x.classList.remove("active"));
   const panel = $("#tab-" + name);
   if (panel) panel.classList.add("active");
+
+  // Auf schmalen Bildschirmen ist die Leiste wischbar: den aktiven Tab einblenden.
+  const active = [...buttons].find((x) => x.dataset.tab === name);
+  if (active) {
+    active.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+  }
 
   const hash = "#" + (scrollTo || name);
   if (location.hash !== hash) {

@@ -1,4 +1,4 @@
-"""Rechenkerne der frueheren Python-App - Orakel fuer die Paritaetstests.
+"""Rechenkerne der frueheren Python-App - Orakel für die Paritaetstests.
 
 Die Browser-App unter ``src/`` ist die Portierung dieser Module. Der
 Paritaetstest ``tests/parity.mjs`` vergleicht beide Implementierungen auf

@@ -357,14 +357,14 @@ export async function fetchAll() {
       if (names.lichess) {
         total += await fetchLichess(names.lichess);
       } else {
-        setStatus("running", "Kein Lichess-Name hinterlegt - Lichess wird uebersprungen");
+        setStatus("running", "Kein Lichess-Name hinterlegt - Lichess wird übersprungen");
       }
     }
     if (isTrue(settings.chesscom_enabled)) {
       if (names.chesscom) {
         total += await fetchChesscom(names.chesscom);
       } else {
-        setStatus("running", "Kein Chess.com-Name hinterlegt - Chess.com wird uebersprungen");
+        setStatus("running", "Kein Chess.com-Name hinterlegt - Chess.com wird übersprungen");
       }
     }
     await db.flush();

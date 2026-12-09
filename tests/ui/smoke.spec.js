@@ -48,7 +48,7 @@ test("FAQ: Eintraege vorhanden und aufklappbar", async ({ page }) => {
   await page.goto("/app.html#faq");
 
   const items = page.locator("#tab-faq .faq-item");
-  await expect(items).toHaveCount(35);
+  await expect(items).toHaveCount(36);
 
   const first = items.first();
   await first.locator("summary").click();

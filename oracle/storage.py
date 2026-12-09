@@ -96,7 +96,7 @@ def _normalize_setting(key, value):
 # ---- Nutzerkontext -------------------------------------------------------
 
 def set_db(path, user=None):
-    """Datenbank + Nutzer fuer den aktuellen Kontext setzen.
+    """Datenbank + Nutzer für den aktuellen Kontext setzen.
 
     Liefert ein Token, das mit ``reset_db`` wieder zurueckgesetzt wird.
     """

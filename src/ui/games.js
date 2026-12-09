@@ -98,15 +98,16 @@ function renderGames() {
     const elo = g.user_elo !== null && g.user_elo !== undefined ? g.user_elo : "–";
     const oppElo = g.opp_elo !== null && g.opp_elo !== undefined ? g.opp_elo : "–";
     return "<tr>" +
-      "<td>" + date + "</td>" +
-      "<td>" + source + "</td>" +
-      '<td><span class="opp">' + esc(g.opp || "?") + '</span><div class="subline">' +
-        oppElo + " gegen " + elo + " · " + esc(g.time_control || "?") + "</div></td>" +
-      "<td>" + color + "</td>" +
-      "<td>" + resultLabel(g) + "</td>" +
-      '<td class="subline">' + opening + "</td>" +
-      "<td>" + flagHtml(g.flags) + "</td>" +
-      '<td>' + partieLink(g.link) + "</td>" +
+      '<td class="c-date">' + date + "</td>" +
+      '<td class="c-source">' + source + "</td>" +
+      '<td class="c-opp"><span class="opp">' + esc(g.opp || "?") + '</span><div class="subline">' +
+        oppElo + " gegen " + elo + " · " + esc(g.time_control || "?") +
+        '<span class="m-only"> · ' + source + " · " + color + " · " + date + "</span></div></td>" +
+      '<td class="c-color">' + color + "</td>" +
+      '<td class="c-result">' + resultLabel(g) + "</td>" +
+      '<td class="c-opening subline">' + opening + "</td>" +
+      '<td class="c-flags">' + flagHtml(g.flags) + "</td>" +
+      '<td class="c-link">' + partieLink(g.link) + "</td>" +
       "</tr>";
   }).join("");
 }

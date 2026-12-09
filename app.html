@@ -50,7 +50,7 @@
     <span class="logo">♞</span>
     <div>
       <h1>Partie-Check</h1>
-      <p class="sub">Lichess + Chess.com auswerten · FIDE-Elo schätzen · alles bleibt in deinem Browser</p>
+      <p class="sub"><span class="only-wide">Lichess + Chess.com auswerten · FIDE-Elo schätzen · alles bleibt in deinem Browser</span><span class="only-mobile">Lichess + Chess.com · bleibt lokal</span></p>
     </div>
   </div>
   <div class="topbar-right">
@@ -59,9 +59,10 @@
 </header>
 
 <div class="notice" id="privacy-banner">
-  <span>🔒 <b>Lokal-first:</b> Deine Partien werden in einer SQLite-Datei in diesem Browser gespeichert – nicht auf einem Server.
+  <span class="only-wide">🔒 <b>Lokal-first:</b> Deine Partien werden in einer SQLite-Datei in diesem Browser gespeichert – nicht auf einem Server.
   Backup nicht vergessen.</span>
-  <button class="link-btn" id="banner-local" type="button">Lokale Daten ansehen</button>
+  <span class="only-mobile">🔒 <b>Lokal-first:</b> Deine Partien liegen in diesem Browser, nicht auf einem Server.</span>
+  <button class="link-btn" id="banner-local" type="button"><span class="only-wide">Lokale Daten ansehen</span><span class="only-mobile">Daten</span></button>
 </div>
 
 <nav class="tabs">
@@ -273,7 +274,7 @@
       <button class="btn btn-secondary" id="g-pgn">PGN der Auswahl laden</button>
       <span class="muted" id="g-status">–</span>
     </div>
-    <div class="table-wrap">
+    <div class="table-wrap table-wrap-games">
       <table id="g-table">
         <thead>
           <tr>
@@ -973,6 +974,15 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
         <p>Schnellanalyse: jede vierte eigene Stellung aus auffälligen Partien, höchstens 400.
           Tiefe Analyse: jede zweite eigene Stellung aus allen Partien, höchstens 1200. Pro
           Stellung gilt Tiefe 12 oder 0,25 Sekunden – was zuerst greift.</p>
+      </details>
+
+      <details class="faq-item">
+        <summary>Warum dauert der Training-Tab beim ersten Mal rund 37 Sekunden?</summary>
+        <p>Beim ersten Aufruf spielt die App jede Partie einmal nach, um deine Stellungen und
+          Materialverluste zu kennen (rund 10 ms pro Partie). Das Ergebnis liegt danach in der
+          lokalen Datenbank – ein Neuladen ist sofort da. Nach einem Engine-Lauf werden nur die
+          Engine-Befunde (verpasste Matts, verspielte Gewinnstellungen) neu bestimmt; die
+          Stellungen dafür sind gespeichert, es wird nicht erneut nachgespielt.</p>
       </details>
 
       <details class="faq-item">

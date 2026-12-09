@@ -121,15 +121,19 @@ Klick "Dashboard"
 
 ## 3.4 Caching
 
-`cachedGames()` hält die Partien im Speicher. Drei Signaturen entscheiden, was verworfen wird:
+`cachedGames()` hält die Partien im Speicher. Signaturen entscheiden, was verworfen wird:
 
 | Signatur | Inhalt | Wirkung bei Änderung |
 |---|---|---|
 | `dataState()` | Anzahl Partien + jüngste Partie | alles neu laden |
 | `replaySignature()` | Nutzernamen + Zeitklassen | Nachspiel-Cache verwerfen |
 | `settingsSignature()` | alle übrigen Einstellungen | nur abgeleitete Werte verwerfen |
+| `gameSignature()` | `dataState` + `replaySignature` | abgeleitete Auswertung neu |
+| `evalSignature()` | `gameSignature` + Anzahl Bewertungen | nur die Engine-Befunde neu |
 
-So kostet das Ändern eines Offsets keine 30 Sekunden Nachspielen.
+Die letzten beiden trennen, was von der Engine abhängt, von dem, was nur von den Partien
+abhängt. Ein Engine-Lauf macht deshalb nur die Bewertungsbefunde ungültig – das
+Nachspielen bleibt gültig (siehe §3.5).
 
 ## 3.5 Nachspiel-Cache
 
@@ -140,10 +144,16 @@ FENs, Materialverluste, Mattszenarien und Zeitnot. Das kostet ~10 ms je Partie (
 - `warmReplay()` arbeitet in 20er-Blöcken und gibt zwischendurch an den Browser ab,
 - `ensureReplay()` verhindert **parallele** Durchläufe (Promise-Guard),
 - die Ergebnisse werden zusätzlich in IndexedDB gespeichert (`derived`): Befunde,
-  verpasste Matts und die Auffälligkeiten je Partie. Stimmt die Signatur (Datenstand,
-  Namen, Zeitklassen, Anzahl Bewertungen), startet die App ohne Nachspielen – gemessen
-  37 s beim ersten Lauf, unter 1 s nach dem Neuladen,
-- Engine-Bewertungen liegen dagegen dauerhaft in der Tabelle `analysis`.
+  Auffälligkeiten je Partie und ein **Digest je Partie** – eigene FENs, eigene Züge,
+  Sieg-Flag. `digestFor()` ersetzt beim Auswerten `replayCached()`: Liegt ein Digest vor,
+  brauchen die Engine-Befunde kein `chess.js` mehr,
+- **zwei Signaturen** (§3.4): Passt `gameSignature`, startet die App mit Befunden und
+  Digests. Passt `evalSignature` nicht mehr (neue Engine-Bewertungen), werden nur die
+  verpassten Matts und verspielten Gewinnstellungen aus den Digests neu berechnet –
+  Millisekunden statt 37 s Nachspielen,
+- gemessen: erster Lauf 37,9 s, Neuladen 0,04 s, Neuladen nach einem Engine-Lauf < 0,1 s
+  (vorher wieder 37 s). Befunde, Zahlen und Texte sind in allen drei Fällen identisch,
+- Engine-Bewertungen liegen dauerhaft in der Tabelle `analysis`.
 
 ## 3.6 Engine
 
@@ -220,12 +230,12 @@ stille Portierungsfehler sichtbar. Python wird **nicht** deployt.
 | Datei | Aufgabe |
 |---|---|
 | `base.js` | `$`, `esc`, `api()`, `de`, `fmtDur`, `fmtBytes`, Partie-Links (`partieLink`, `cardLinks`), Klick-Handler für Lichess-PGN. |
-| `tabs.js` | Tab-Wechsel mit Lader-Registrierung (`onTab`), `activateTab`, `resolveHash` (inkl. `#impressum`/`#datenschutz`/`#credits`), `goTo`. |
+| `tabs.js` | Tab-Wechsel mit Lader-Registrierung (`onTab`), `activateTab` (blendet den aktiven Tab in der wischbaren Leiste ein), `resolveHash` (inkl. `#impressum`/`#datenschutz`/`#credits`), `goTo`. |
 | `findings.js` | Befundkarten rendern, inkl. Mini-Brettern. Die Bretter stehen immer aus Sicht des Spielers (Orientierung aus der Partiefarbe, von `api.js` als `examples[].color` ergänzt). |
 | `dashboard.js` | Karten, Plattform-Übersicht, FIDE-Schätzung, DWZ/Turnierleistung (`#dwz-detail`), Onboarding, Backup-Erinnerung. |
 | `compare.js` | Elo-Verlauf und Plattform-Vergleich inkl. Chart.js. |
 | `training.js` | Befunde mit Fortschritt, verpasste Matts (Karten mit Brett, Zugangaben und Links), Engine-Tab, Analyse-Steuerung. Bretter sind auf die eigene Farbe gedreht. |
-| `games.js` | Partientabelle, Filter, Pagination, Eröffnung als Lichess-Link, PGN-Export. |
+| `games.js` | Partientabelle, Filter, Pagination, Eröffnung als Lichess-Link, PGN-Export. Jede Zelle hat eine Klasse (`c-date`, `c-opp`, …) und die Meta-Zeile eine Mobil-Fassung (`.m-only`), damit `style.css` auf dem Telefon eine Karte statt einer Tabelle zeichnen kann. |
 | `settings.js` | Einstellungen, Zeitklassen, Token, Download, „Lokale Daten" (Backup/Import/Reset). |
 | `export.js` | Studien-Vorschau, Import, Aufräumen, Ergebnisliste. |
 
@@ -250,8 +260,10 @@ kein CDN.
 | `scripts/copy-engine.mjs` | Kopiert `lite-single` nach `public/engine/` samt `Copying.txt`. |
 | `tests/make_fixtures.py` | Erzeugt Fixtures aus `data/fide.db` mit dem Python-Orakel (nur lesend) und anonymisiert sie dabei (Namen → `user`/`spielerN`, Termination-Text, Einstellungen entschärft). |
 | `tests/parity.mjs` | Vergleicht JS gegen Fixtures (21.372 Werte). |
+| `tests/unit/core.test.mjs` | 11 Unit-Tests ohne Fixtures: Rundung, Zeitklassen, K-Faktor, Offset, PGN, Fingerabdruck. |
 | `tests/ui/smoke.spec.js` | 6 Playwright-Tests: Startseite, Tabs, FAQ, Anker, Einstellungen. |
 | `tests/ui/seo.spec.js` | 4 Playwright-Tests: robots/sitemap, Bestätigungsdatei, Metadaten, Icons. |
+| `tests/ui/mobile.spec.js` | 3 Playwright-Tests bei 390×844: Kopfbereich < 200 px, Tab-Leiste einzeilig und wischbar, Kennzahlen zweispaltig, Partien als Karten ohne Querscrollen. |
 
 ## 4.6 `oracle/` (nicht deployt)
 
@@ -270,7 +282,7 @@ noch in der Git-Historie (`698fb1a`).
 |---|---|
 | IndexedDB-Datenbank `fide-rechner`, Store `sqlite`, Schlüssel `fide.db` | die komplette SQLite-Datei als Blob |
 | Store `engine`, Schlüssel `engine.js`, `engine.wasm`, `engine.meta` | eigene Engine (nicht im Backup) |
-| Store `derived`, Schlüssel `analysis` | Befunde, verpasste Matts, Auffälligkeiten je Partie (Beschleunigung, nicht im Backup) |
+| Store `derived`, Schlüssel `analysis` | Befunde, verpasste Matts, Auffälligkeiten je Partie, Digests je Partie, dazu `sigGame`/`sigEval` (Beschleunigung, nicht im Backup) |
 
 Gespeichert wird gebündelt: 400 ms nach der letzten Änderung, zusätzlich beim Verlassen der
 Seite. Die Datei ist damit ein normaler SQLite-Blob – `data/fide.db` lässt sich 1:1
@@ -468,13 +480,21 @@ Beide Quellen: 600 ms Pause, Retry bei 429, Statusmeldungen im Panel, Fortschrit
 
 ```
 /api/training
-  → ensureReplay(games)        einmalig, mit Fortschritt
+  → hydrateDerived()           gespeicherte Befunde + Digests, wenn sigGame passt
+  → ensureReplay(games)        nur wenn keine gespeicherten Digests vorliegen
   → runPass1(games, name, settings, { extra: true })
   → falls Engine-Cache vorhanden: runPass2(...)
+  → persistDerived(games)      Befunde, Auffälligkeiten, Digests, sigGame/sigEval
 ```
+
+`/api/training/missed-mates` rechnet die Engine-Funde über `digestFor()` statt über
+`replayCached()`: Liegt ein Digest (eigene FENs, Züge, Sieg-Flag) vor, entfällt das
+`chess.js`-Nachspielen. Fehlt er, wird nachgespielt – das Ergebnis ist identisch, nur
+langsamer.
 
 `/api/training/status` liefert den Fortschritt (für die Anzeige „Partien werden
 nachgespielt: 220 / 3151").
+
 
 ## 7.3 Paritätstest
 
@@ -486,6 +506,10 @@ npm test                          # Node vergleicht 21.372 Werte
 Die Fixtures sind **anonymisiert** (Namen ersetzt, Token/Studien/Pfade entfernt) und liegen
 deshalb im Repository; der Test läuft in der CI. Er prüft Elo-Simulation, Vergleich, Befunde,
 verpasste Matts, DWZ und Rundung. Aktuell: 13.340 Vergleiche aus 296 Partien.
+
+Verglichen werden auch die **Befundtexte**. Wer sie ändert (Rechtschreibung, Umlaute), muss
+`oracle/detectors.py` mitziehen und `python tests/make_fixtures.py` neu laufen lassen –
+sonst schlägt der Test mit einer Textdifferenz fehl.
 
 ## 7.4 Engine-Analyse
 
@@ -795,8 +819,9 @@ angepasst werden.
 
 ## 8.4 CI
 
-`.github/workflows/ci.yml`: `npm ci` → `npm run build` → `npm test` (Parität) → Chromium →
-`npm run test:ui`. Beide Prüfungen laufen, weil die Fixtures anonymisiert im Repository liegen.
+`.github/workflows/ci.yml`: `npm ci` → `npm run build` → `npm run test:unit` → `npm test`
+(Parität) → Chromium → `npm run test:ui` (13 Playwright-Tests, inklusive Mobil-Layout).
+Alle Prüfungen laufen, weil die Fixtures anonymisiert im Repository liegen.
 
 ## 8.5 Fehlersuche
 
@@ -810,6 +835,24 @@ angepasst werden.
 | Studien doppelt | Fingerabdruck nur bei gleicher Partieauswahl – geänderte Auswahl gilt als neue Studie |
 
 ---
+
+## 8.6 Mobil-Layout
+
+Die App ist auf 390×844 (iPhone-Klasse) aufgeräumt:
+
+| Bereich | Vorher | Nachher |
+|---|---|---|
+| Kopfbereich gesamt | 426 px (Topbar 151 + Hinweis 134 + Tabs 141) | 163 px (67 + 51 + 45) |
+| Tabs | drei umbrechende Zeilen | **eine** Zeile, seitlich wischbar, bleibt oben kleben, rechter Rand läuft aus |
+| Dashboard-Kennzahlen | vier Karten untereinander | zwei je Zeile |
+| Partien-Tabelle | acht gequetschte Spalten | eine Karte je Partie (Gegner + Ergebnis, Meta-Zeile, Links, Auffälligkeiten, Eröffnung) |
+| Formularfelder (Engine) | 280 px hohe Eingaben | normale Höhe |
+| Footer | acht Zeilen à 44 px | zwei Spalten |
+
+Regeln dazu stehen gesammelt im zweiten `@media (max-width: 640px)`-Block in `src/style.css`;
+`.only-wide`/`.only-mobile` zeigen je Bildschirmbreite die passende Textfassung (Kopfzeile,
+Lokal-Hinweis). `tabs.js` blendet den aktiven Tab ein (`scrollIntoView({inline:"center"})`).
+Die drei Tests in `tests/ui/mobile.spec.js` halten die Werte fest.
 
 # 9. Glossar
 

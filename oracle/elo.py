@@ -66,7 +66,7 @@ def expected_score(ra, rb):
 
 
 def k_factor(games_played, rating, reached_master, settings=None):
-    """FIDE-K-Faktor fuer die naechste Partie.
+    """FIDE-K-Faktor für die nächste Partie.
 
     Reihenfolge entspricht den FIDE-Regeln:
 
@@ -88,7 +88,7 @@ def k_factor(games_played, rating, reached_master, settings=None):
 
 
 def simulate(games, source=None):
-    """Simuliere FIDE-Elo Partie fuer Partie.
+    """Simuliere FIDE-Elo Partie für Partie.
 
     Wendet die FIDE-Regeln an, soweit sie aus Online-Daten ableitbar sind:
     400-Punkte-Kappung, K-Faktor-Stufen (40/20/10) und die

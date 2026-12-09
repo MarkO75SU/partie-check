@@ -48,7 +48,7 @@ _USER_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 def export_dir(user_key):
     """Exportordner je Nutzer (getrennt, damit keine PGNs geteilt werden)."""
     if not user_key or not _USER_RE.match(str(user_key)):
-        raise ValueError("Ungueltiger Nutzer fuer den Export.")
+        raise ValueError("Ungueltiger Nutzer für den Export.")
     path = os.path.join(EXPORT_ROOT, str(user_key))
     os.makedirs(path, exist_ok=True)
     return path
@@ -98,7 +98,7 @@ def collect(games, username):
 
         opening = g.get("opening") or g.get("eco")
         if opening in weak:
-            tags["opening"] = "Eroeffnung: %s" % opening
+            tags["opening"] = "Eröffnung: %s" % opening
 
         if tags:
             out.append({"game": g, "tags": tags})
