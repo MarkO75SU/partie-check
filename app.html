@@ -378,7 +378,9 @@
   <section id="tab-settings" class="panel">
     <h2 id="h-local">Lokale Daten</h2>
     <div class="hint-box">
-      Die Partien liegen als SQLite-Datei in diesem Browser. Löschen der Websitedaten, ein anderer
+      Die Partien liegen als SQLite-Datei in diesem Browser – auch wenn die Seite selbst von
+      Vercel ausgeliefert wird. Vercel schickt nur die Dateien der App; deine Partien werden
+      nicht übertragen. Löschen der Websitedaten, ein anderer
       Browser oder der Privatmodus bedeuten: Daten weg – deshalb regelmäßig ein Backup
       herunterladen. Details und der Weg beim Adresswechsel stehen im <a href="#faq">FAQ</a>.
     </div>
@@ -860,7 +862,9 @@ bzw. ≥ 2000 (Alter &gt; 25).</span></div>
 
       <details class="faq-item">
         <summary>Wo liegen meine Daten?</summary>
-        <p>Die Partien liegen als SQLite-Datei im Speicher dieses Browsers. Löschen der
+        <p>Die Partien liegen als SQLite-Datei im Speicher dieses Browsers – nicht auf einem
+          Server. Auch bei einer Vercel-Adresse wird nur die App geladen, nicht deine Daten.
+          Löschen der
           Websitedaten, ein anderer Browser oder der Privatmodus bedeuten: Daten weg. Deshalb
           regelmäßig ein Backup herunterladen. Eine bestehende <code>data/fide.db</code> lässt
           sich unter „Einstellungen → Datenbank importieren“ 1:1 einlesen. Es gibt keinen Server,

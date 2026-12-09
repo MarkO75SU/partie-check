@@ -28,6 +28,11 @@ Partie-Check ist eine statische Website. Sie
 Es gibt keinen Server, keine Konten, keinen Upload. Alle Berechnungen laufen im Browser.
 Vercel liefert nur Dateien aus.
 
+**Wichtig zur Datenhaltung:** Vercel liefert ausschließlich die Dateien der App aus. Partien,
+Einstellungen und Engine-Cache liegen in der IndexedDB des jeweiligen Browserprofils – auch
+dann, wenn die App unter einer Vercel-Adresse geöffnet wird. „Auf Vercel liegen" heißt also
+immer „im Browser unter dieser Adresse", nie „auf dem Server".
+
 **Zwei Seiten, ein Build:**
 
 | Datei | Rolle | JavaScript |
